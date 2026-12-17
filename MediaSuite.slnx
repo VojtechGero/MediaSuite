@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="ImageViewer/ImageViewer.csproj" />
+  <Project Path="VideoViewer/VideoViewer.csproj" />
+  <Project Path="MediaSuite.Core/MediaSuite.Core.csproj" />
+  <Project Path="MediaSuite.UI/MediaSuite.UI.csproj" />
+</Solution>

@@ -1,0 +1,19 @@
+<Window x:Class="MediaSuite.UI.RenameDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Rename file" Width="420" SizeToContent="Height" ResizeMode="NoResize"
+        Background="#222429" Foreground="White" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <StackPanel Margin="20">
+        <TextBlock Text="File name" FontSize="15" FontWeight="SemiBold"/>
+        <DockPanel Margin="0,12">
+            <TextBlock DockPanel.Dock="Right" x:Name="Extension" VerticalAlignment="Center" Margin="6,0" FontSize="14"/>
+            <TextBox x:Name="NewName" Padding="8,6" FontSize="14" Background="#141518"
+                     Foreground="White" CaretBrush="White" BorderBrush="#A5D7FA"/>
+        </DockPanel>
+        <TextBlock x:Name="ErrorText" Foreground="#FFB7A7" TextWrapping="Wrap"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+            <Button Content="Cancel" IsCancel="True" Padding="14,6" Margin="0,0,8,0"/>
+            <Button Content="Rename" Background="#A5D7FA" IsDefault="True" Click="Confirm" Padding="14,6"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

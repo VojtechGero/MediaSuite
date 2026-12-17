@@ -1,0 +1,225 @@
+<Window x:Class="ImageViewer.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Background="#141518" Foreground="#F3F4F7" Title="ImageViewer" Icon="Assets/ImageViewer.ico" AllowDrop="True" PreviewDragEnter="ImageDragOver" PreviewDragOver="ImageDragOver" PreviewDragLeave="ImageDragLeave"
+        PreviewMouseMove="Window_MouseMove" MouseLeave="Window_MouseLeave" PreviewDrop="ImageDrop" PreviewKeyDown="Window_PreviewKeyDown"
+        Height="600" Width="940" MinHeight="280" MinWidth="590">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/MediaSuite.UI;component/Controls.xaml"/>
+                <ResourceDictionary Source="Assets/ImageViewer.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+    <Window.CommandBindings>
+        <CommandBinding Command="ApplicationCommands.Open" Executed="OpenImage"/>
+        <CommandBinding Command="ApplicationCommands.Save" Executed="SaveImage" CanExecute="CanCopy"/>
+        <CommandBinding Command="ApplicationCommands.Paste" Executed="PasteImage"/>
+        <CommandBinding Command="ApplicationCommands.Copy" Executed="CopyImage" CanExecute="CanCopy"/>
+        <CommandBinding Command="ApplicationCommands.Undo" Executed="ChangeHistory" CanExecute="CanChangeHistory"/>
+        <CommandBinding Command="ApplicationCommands.Redo" Executed="ChangeHistory" CanExecute="CanChangeHistory"/>
+    </Window.CommandBindings>
+    <Grid x:Name="LayoutRoot" ClipToBounds="True">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Border x:Name="TopBar" Panel.ZIndex="1" VerticalAlignment="Top" Background="#1E2127" Padding="14,10" BorderBrush="#30343C" BorderThickness="0,0,0,1"
+                Visibility="{Binding IsChecked, ElementName=ShowHeader, Converter={StaticResource Visibility}}">
+            <DockPanel>
+                <Button DockPanel.Dock="Left" Command="ApplicationCommands.Open" ToolTip="Open (Ctrl+O)"
+                        Style="{StaticResource Tool}" Background="#303844" Foreground="#A5D7FA"
+                        AutomationProperties.Name="Open">
+                    <Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                          StrokeThickness="1.5" StrokeLineJoin="Round"
+                          Data="M1,15 V2 H7 L10,5 H17 V8 M1,15 L4,8 H20 L17,15 Z"/>
+                </Button>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Style="{StaticResource Tool}" Command="ApplicationCommands.Undo" Content="&#xE7A7;"
+                            ToolTip="Undo crop (Ctrl+Z)" AutomationProperties.Name="Undo"/>
+                    <Button Style="{StaticResource Tool}" Command="ApplicationCommands.Redo" Content="&#xE7A6;"
+                            ToolTip="Redo crop (Ctrl+Y)" AutomationProperties.Name="Redo"/>
+                    <Border Style="{StaticResource Divider}"/>
+                    <Button Style="{StaticResource Tool}" Command="ApplicationCommands.Paste" Content="&#xE77F;"
+                            ToolTip="Paste (Ctrl+V)" AutomationProperties.Name="Paste"/>
+                    <Button Style="{StaticResource Tool}" Command="ApplicationCommands.Copy" Content="&#xE8C8;"
+                            ToolTip="Copy (Ctrl+C)" AutomationProperties.Name="Copy"/>
+                    <Button x:Name="CropButton" Click="StartCrop" IsEnabled="False" ToolTip="Crop image"
+                            Background="#30353E" Margin="6,0" Padding="12,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7A8;" FontSize="15" VerticalAlignment="Center"/>
+                            <TextBlock Text="Crop" Margin="8,0,0,0" FontSize="13" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="InfoButton" Click="ToggleInfo" IsEnabled="False" Style="{StaticResource Tool}"
+                            Content="&#xE946;" ToolTip="Image information (I)" AutomationProperties.Name="Image information"/>
+                    <Border Style="{StaticResource Divider}"/>
+                    <Button Command="ApplicationCommands.Save" ToolTip="Save as… (Ctrl+S)" AutomationProperties.Name="Save as"
+                            Background="#A5D7FA" Foreground="#102434" Padding="14,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74E;" FontSize="14" VerticalAlignment="Center"/>
+                            <TextBlock Text="Save as" Margin="9,0,0,0" FontSize="13" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <TextBlock x:Name="FileName" Text="ImageViewer" Margin="12,0" FontSize="14" FontWeight="SemiBold"
+                           ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+        </Border>
+        <Grid x:Name="BottomBar" Grid.Row="2" Panel.ZIndex="1" VerticalAlignment="Bottom" Background="#1B1E24">
+            <Border BorderBrush="#30343C" BorderThickness="0,1,0,0"/>
+            <TextBlock x:Name="Dimensions" VerticalAlignment="Center" HorizontalAlignment="Left"
+                       FontSize="12" Margin="52,0,0,0" Foreground="#ADB7C6"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,14,6"
+                        IsEnabled="False" x:Name="ZoomControls">
+                <Button Click="Fit_Click" ToolTip="Fit to window" Style="{StaticResource Tool}"
+                        AutomationProperties.Name="Fit to window" Content="&#xE9A6;"/>
+                <Button Click="ActualSize_Click" ToolTip="Actual size (100%)" Content="1:1" FontWeight="SemiBold"/>
+                <Border Style="{StaticResource Divider}"/>
+                <RepeatButton Style="{StaticResource {x:Type ButtonBase}}" Delay="260" Interval="85"
+                              Click="ZoomOut_Click" ToolTip="Zoom out" Content="−" FontSize="18"/>
+                <Slider x:Name="ZoomSlider" Width="158" Margin="4,0" VerticalAlignment="Center"
+                        Template="{StaticResource MediaTrack}" Minimum="1" Maximum="800" Value="100"
+                        IsMoveToPointEnabled="True" AutomationProperties.Name="Zoom" ValueChanged="ZoomSlider_ValueChanged"/>
+                <RepeatButton Style="{StaticResource {x:Type ButtonBase}}" Delay="260" Interval="85"
+                              Click="ZoomIn_Click" ToolTip="Zoom in" Content="+" FontSize="18"/>
+                <Border Background="#2A303A" Width="58" Height="26" CornerRadius="5" Margin="6,0,0,0">
+                    <TextBlock x:Name="ZoomLabel" Text="100%" VerticalAlignment="Center" TextAlignment="Center"
+                               Foreground="#B4DFFF" FontWeight="SemiBold" FontSize="12"/>
+                </Border>
+            </StackPanel>
+            <StackPanel x:Name="CropControls" Visibility="Collapsed" Orientation="Horizontal"
+                        HorizontalAlignment="Right" Margin="0,6,14,6">
+                <TextBlock x:Name="CropSize" Foreground="#A5D7FA" VerticalAlignment="Center" Margin="0,0,20,0"/>
+                <Button Content="Cancel" Click="CancelCrop" ToolTip="Cancel (Esc)"/>
+                <Button Content="Apply crop" Click="ApplyCrop" ToolTip="Apply crop (Enter)"
+                        Margin="8,0,0,0" Background="#A5D7FA" Foreground="#102434"/>
+            </StackPanel>
+            <ToggleButton x:Name="ShowHeader" HorizontalAlignment="Left" Margin="10,0,0,0"
+                          IsChecked="True" ToolTip="Toggle top bar" AutomationProperties.Name="Show top bar">
+                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="14">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Text" Value="&#xE70D;"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsChecked, ElementName=ShowHeader}" Value="True">
+                                    <Setter Property="Text" Value="&#xE70E;"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </ToggleButton>
+        </Grid>
+        <DockPanel Grid.Row="1">
+            <Border x:Name="InfoPanel" DockPanel.Dock="Right" Width="256" Background="#1E2025"
+                    Visibility="Collapsed" Padding="16,10">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <Button DockPanel.Dock="Right" Content="×" FontSize="18" Click="ToggleInfo" ToolTip="Close"/>
+                        <TextBlock Text="Image information" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ItemsControl x:Name="InfoRows">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,8,14">
+                                        <TextBlock Text="{Binding Key}" Foreground="#A5D7FA" Margin="0,0,0,3"/>
+                                        <TextBlock Text="{Binding Value}" Foreground="#F3F4F7" TextWrapping="Wrap" FontSize="13"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+            <Grid>
+                <Grid.ContextMenu>
+                    <ContextMenu Opened="ImageMenuOpened" MinWidth="226" Foreground="#F3F4F7">
+                        <ContextMenu.Resources>
+                            <ResourceDictionary Source="/MediaSuite.UI;component/MediaMenu.xaml"/>
+                        </ContextMenu.Resources>
+                        <MenuItem Header="Open…" Command="ApplicationCommands.Open" Tag="&#xE8E5;" InputGestureText="Ctrl+O"/>
+                        <MenuItem Header="Save as…" Command="ApplicationCommands.Save" Tag="&#xE74E;" InputGestureText="Ctrl+S"/>
+                        <MenuItem Header="Paste" Command="ApplicationCommands.Paste" Tag="&#xE77F;" InputGestureText="Ctrl+V"/>
+                        <MenuItem Header="Copy" Command="ApplicationCommands.Copy" Tag="&#xE8C8;" InputGestureText="Ctrl+C"/>
+                        <Separator/>
+                        <MenuItem x:Name="CropMenu" Header="Crop" Click="StartCrop" Tag="&#xE7A8;"/>
+                        <MenuItem x:Name="ApplyMenu" Header="Apply crop" Click="ApplyCrop" Tag="&#xE73E;" InputGestureText="Enter"/>
+                        <MenuItem x:Name="CancelMenu" Header="Cancel crop" Click="CancelCrop" Tag="&#xE711;" InputGestureText="Esc"/>
+                        <MenuItem Header="Undo" Command="ApplicationCommands.Undo" Tag="&#xE7A7;" InputGestureText="Ctrl+Z"/>
+                        <MenuItem Header="Redo" Command="ApplicationCommands.Redo" Tag="&#xE7A6;" InputGestureText="Ctrl+Y"/>
+                        <Separator/>
+                        <MenuItem x:Name="RenameMenu" Header="Rename…" Click="RenameImage" Tag="&#xE8AC;" InputGestureText="F2"/>
+                        <MenuItem x:Name="InfoMenu" Header="Image information" Click="ToggleInfo" Tag="&#xE946;" InputGestureText="I"/>
+                    </ContextMenu>
+                </Grid.ContextMenu>
+                <Canvas x:Name="Viewport" Background="Transparent" ClipToBounds="True"
+                        SizeChanged="Viewport_SizeChanged" PreviewMouseWheel="Viewport_MouseWheel"
+                        MouseLeftButtonDown="Viewport_MouseLeftButtonDown"
+                        MouseMove="Viewport_MouseMove" MouseLeftButtonUp="Viewport_MouseLeftButtonUp"
+                        LostMouseCapture="Viewport_LostMouseCapture">
+                    <Image x:Name="MainImage" Stretch="Fill" IsHitTestVisible="False"/>
+                </Canvas>
+                <Grid x:Name="Navigation" Visibility="Collapsed" Margin="12,0">
+                    <Button x:Name="PreviousArrow" Style="{StaticResource EdgeArrow}" Visibility="Collapsed"
+                            HorizontalAlignment="Left" Click="PreviousImage" Content="&#xE76B;"
+                            ToolTip="Previous image (←)" AutomationProperties.Name="Previous image"/>
+                    <Button x:Name="NextArrow" Style="{StaticResource EdgeArrow}" Visibility="Collapsed"
+                            HorizontalAlignment="Right" Click="NextImage" Content="&#xE76C;"
+                            ToolTip="Next image (→)" AutomationProperties.Name="Next image"/>
+                </Grid>
+                <Canvas x:Name="CropOverlay" Visibility="Collapsed" Background="Transparent" ClipToBounds="True">
+                    <Path Fill="#A0000000" IsHitTestVisible="False">
+                        <Path.Data>
+                            <GeometryGroup FillRule="EvenOdd">
+                                <RectangleGeometry x:Name="ImageBounds"/>
+                                <RectangleGeometry x:Name="CropHole"/>
+                            </GeometryGroup>
+                        </Path.Data>
+                    </Path>
+                    <Grid x:Name="Selection" Background="Transparent" Cursor="SizeAll"
+                          MouseLeftButtonDown="Selection_MouseDown" MouseMove="Selection_MouseMove"
+                          MouseLeftButtonUp="Selection_MouseUp">
+                        <Border BorderBrush="White" BorderThickness="1.5"/>
+                        <UniformGrid Rows="3" Columns="3" IsHitTestVisible="False">
+                            <UniformGrid.Resources>
+                                <Style TargetType="Border">
+                                    <Setter Property="BorderBrush" Value="#66FFFFFF"/>
+                                    <Setter Property="BorderThickness" Value="0.5"/>
+                                </Style>
+                            </UniformGrid.Resources>
+                            <Border/><Border/><Border/><Border/><Border/><Border/><Border/><Border/><Border/>
+                        </UniformGrid>
+                    </Grid>
+                </Canvas>
+                <Button x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Height="Auto" Padding="32,22" Command="ApplicationCommands.Open">
+                    <StackPanel>
+                        <Image Source="{StaticResource ImageViewerMark}" Width="82" Height="82" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Open or drop an image" HorizontalAlignment="Center" FontSize="19" Margin="0,14,0,5"/>
+                        <TextBlock Text="Open (Ctrl+O)  ·  Paste (Ctrl+V)" HorizontalAlignment="Center" Foreground="#ADB3BF"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </DockPanel>
+        <Border x:Name="DownloadStatus" Grid.Row="1" Panel.ZIndex="2" Visibility="Collapsed"
+                HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,18"
+                Background="#ED222933" Padding="16,9" CornerRadius="8" IsHitTestVisible="False">
+            <TextBlock Text="Loading web image…" Foreground="#A5D7FA"/>
+        </Border>
+        <Grid x:Name="DropOverlay" Grid.RowSpan="3" Panel.ZIndex="2" Visibility="Collapsed"
+              Background="#C0101721" IsHitTestVisible="False">
+            <Rectangle Margin="16" RadiusX="14" RadiusY="14" Stroke="#A5D7FA" StrokeThickness="2"
+                       StrokeDashArray="5,4" Fill="#152D89DD"/>
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" FontSize="40"
+                           Foreground="#A5D7FA" HorizontalAlignment="Center"/>
+                <TextBlock Text="Drop to open" FontWeight="SemiBold" FontSize="22" Margin="0,14,0,0"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>
