@@ -46,6 +46,6 @@ jobs:
         run: |
           $tag = $env:GITHUB_REF_NAME
           $files = @(Get-ChildItem -LiteralPath $env:PACKAGE_DIR -File).FullName
-          if ($files.Count -ne 5) { throw 'Unexpected release contents' }
+          if ($files.Count -ne 6) { throw 'Unexpected release contents' }
           gh release create $tag @files --verify-tag --title "MediaSuite $tag" --notes-file packaging/Release.md
           if ($LASTEXITCODE) { throw 'Release creation failed' }

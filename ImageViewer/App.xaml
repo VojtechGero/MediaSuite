@@ -4,6 +4,7 @@
              xmlns:local="clr-namespace:ImageViewer"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
+        <SolidColorBrush x:Key="MediaAccent" Color="#A5D7FA"/>
 
     </Application.Resources>
 </Application>

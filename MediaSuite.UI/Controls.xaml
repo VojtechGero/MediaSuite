@@ -44,7 +44,7 @@
     <Style x:Key="EdgeArrow" TargetType="Button" BasedOn="{StaticResource Tool}">
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="Background" Value="#DC222933"/>
-        <Setter Property="Foreground" Value="#E3F2FF"/>
+        <Setter Property="Foreground" Value="{DynamicResource MediaAccent}"/>
         <Setter Property="Width" Value="38"/>
         <Setter Property="Height" Value="46"/>
         <Setter Property="Focusable" Value="False"/>
@@ -73,7 +73,7 @@
                     <RepeatButton Command="Slider.DecreaseLarge">
                         <RepeatButton.Template>
                             <ControlTemplate TargetType="RepeatButton">
-                                <Border Background="#94CDFB" Height="4" CornerRadius="2" Margin="0,0,-2,0"/>
+                                <Border Background="{DynamicResource MediaAccent}" Height="4" CornerRadius="2" Margin="0,0,-2,0"/>
                             </ControlTemplate>
                         </RepeatButton.Template>
                     </RepeatButton>
@@ -83,7 +83,7 @@
                         <Thumb.Template>
                             <ControlTemplate TargetType="Thumb">
                                 <Grid Width="16" Height="26" Background="Transparent">
-                                    <Ellipse Width="14" Height="14" Fill="#B4DFFF" Stroke="#1A2029" StrokeThickness="2"/>
+                                    <Ellipse Width="14" Height="14" Fill="{DynamicResource MediaAccent}" Stroke="#1A2029" StrokeThickness="2"/>
                                 </Grid>
                             </ControlTemplate>
                         </Thumb.Template>

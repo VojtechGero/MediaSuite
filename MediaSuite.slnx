@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="AudioPlayer/AudioPlayer.csproj" />
   <Project Path="ImageViewer/ImageViewer.csproj" />
   <Project Path="VideoViewer/VideoViewer.csproj" />
   <Project Path="MediaSuite.Core/MediaSuite.Core.csproj" />

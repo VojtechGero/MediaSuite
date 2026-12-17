@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon>Assets\AudioPlayer.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../MediaSuite.Core/MediaSuite.Core.csproj"/>
+    <ProjectReference Include="../MediaSuite.UI/MediaSuite.UI.csproj"/>
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1"/>
+    <None Update="NAudio-LICENSE.txt" CopyToOutputDirectory="PreserveNewest"/>
+    <Resource Include="Assets\AudioPlayer.ico"/>
+  </ItemGroup>
+
+</Project>

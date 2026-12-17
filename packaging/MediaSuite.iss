@@ -20,15 +20,16 @@ SolidCompression=yes
 OutputBaseFilename=MediaSuite-Setup
 SetupIconFile=..\ImageViewer\Assets\ImageViewer.ico
 VersionInfoVersion={#SuiteVersion}.0
-CloseApplicationsFilter=ImageViewer.exe,VideoViewer.exe
+CloseApplicationsFilter=ImageViewer.exe,VideoViewer.exe,AudioPlayer.exe
 
 [Types]
-Name: "full"; Description: "Both viewers"
-Name: "custom"; Description: "Choose viewers"; Flags: iscustom
+Name: "full"; Description: "All apps"
+Name: "custom"; Description: "Choose apps"; Flags: iscustom
 
 [Components]
 Name: "ImageViewer"; Description: "ImageViewer"; Types: full
 Name: "VideoViewer"; Description: "VideoViewer"; Types: full
+Name: "AudioPlayer"; Description: "AudioPlayer"; Types: full
 
 [Tasks]
 Name: "desktopicon"; Description: "Create desktop shortcuts"; Flags: unchecked
@@ -36,12 +37,15 @@ Name: "desktopicon"; Description: "Create desktop shortcuts"; Flags: unchecked
 [Files]
 Source: "{#PublishDir}\ImageViewer\*"; DestDir: "{app}\ImageViewer"; Components: ImageViewer; Flags: ignoreversion recursesubdirs
 Source: "{#PublishDir}\VideoViewer\*"; DestDir: "{app}\VideoViewer"; Components: VideoViewer; Flags: ignoreversion recursesubdirs
+Source: "{#PublishDir}\AudioPlayer\*"; DestDir: "{app}\AudioPlayer"; Components: AudioPlayer; Flags: ignoreversion recursesubdirs
 
 [Icons]
 Name: "{group}\ImageViewer"; Filename: "{app}\ImageViewer\ImageViewer.exe"; Components: ImageViewer
 Name: "{group}\VideoViewer"; Filename: "{app}\VideoViewer\VideoViewer.exe"; Components: VideoViewer
+Name: "{group}\AudioPlayer"; Filename: "{app}\AudioPlayer\AudioPlayer.exe"; Components: AudioPlayer
 Name: "{userdesktop}\ImageViewer"; Filename: "{app}\ImageViewer\ImageViewer.exe"; Components: ImageViewer; Tasks: desktopicon
 Name: "{userdesktop}\VideoViewer"; Filename: "{app}\VideoViewer\VideoViewer.exe"; Components: VideoViewer; Tasks: desktopicon
+Name: "{userdesktop}\AudioPlayer"; Filename: "{app}\AudioPlayer\AudioPlayer.exe"; Components: AudioPlayer; Tasks: desktopicon
 
 [Registry]
 #include PublishDir + "\..\Associations.iss"
@@ -51,9 +55,9 @@ function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   Result := True;
   if (CurPageID = wpSelectComponents) and not
-     (WizardIsComponentSelected('ImageViewer') or WizardIsComponentSelected('VideoViewer')) then
+     (WizardIsComponentSelected('ImageViewer') or WizardIsComponentSelected('VideoViewer') or WizardIsComponentSelected('AudioPlayer')) then
   begin
-    MsgBox('Select at least one viewer.', mbInformation, MB_OK);
+    MsgBox('Select at least one app.', mbInformation, MB_OK);
     Result := False;
   end;
 end;
