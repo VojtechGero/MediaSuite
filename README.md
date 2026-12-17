@@ -9,6 +9,25 @@
 
 **ImageViewer** opens photos and screenshots, lets you crop a selection, and copies or saves the result. **VideoViewer** plays local videos and lets you pick a paused frame to copy. Each has its own executable, so you can use either one as your default Windows app.
 
+## Download for Windows x64
+
+[**Get the latest release**](https://github.com/VojtechGero/MediaSuite/releases/latest)
+
+| File | Choose it when… |
+| --- | --- |
+| [MediaSuite-Setup.exe](https://github.com/VojtechGero/MediaSuite/releases/latest/download/MediaSuite-Setup.exe) | You want a per-user installation with a choice of viewers, optional desktop shortcuts and an uninstaller. |
+| [MediaSuite-Portable.zip](https://github.com/VojtechGero/MediaSuite/releases/latest/download/MediaSuite-Portable.zip) | You want both apps without installation. |
+| [ImageViewer.zip](https://github.com/VojtechGero/MediaSuite/releases/latest/download/ImageViewer.zip) | You only need the portable image viewer. |
+| [VideoViewer.zip](https://github.com/VojtechGero/MediaSuite/releases/latest/download/VideoViewer.zip) | You only need the portable video player. |
+
+The .NET runtime is included. Extract the entire ZIP before running a portable viewer. The installer preserves existing Windows defaults. To change them, open **Settings → Apps → Default apps**. To update an installed version, close both apps and run the new installer with the same components selected.
+
+The binaries are unsigned. Compare a download's SHA-256 hash with the release's `SHA256SUMS.txt` using PowerShell.
+
+```powershell
+Get-FileHash .\MediaSuite-Setup.exe -Algorithm SHA256
+```
+
 ### From a video to a cropped still
 
 1. Open a video in VideoViewer and press **Space** to pause.
@@ -40,7 +59,7 @@ You can also pass a file path as the first argument. Quote paths that contain sp
 .\ImageViewer\bin\Release\net10.0-windows\ImageViewer.exe "C:\Photos\Summer trip.jpg"
 ```
 
-## Install for your Windows account
+## Developer installation from source
 
 After restoring the solution, close any running copies of both viewers and run the following from the repository root.
 
@@ -118,3 +137,9 @@ ImageViewer displays the first frame of animated GIFs and the first page of mult
 | [MediaSuite.UI](MediaSuite.UI/) | Shared WPF controls, menus, fullscreen, window theme and rename dialog |
 
 Each app's `Assets` directory contains the vector artwork and a `BuildIcon.ps1` script for regenerating the Windows icon.
+
+## Publishing a release
+
+Use PowerShell 7.2 or newer on Windows with the .NET 10 SDK. Run `./packaging/Build.ps1 -Version 1.0.0` to build locally. The script downloads a checksum-pinned Inno Setup compiler and prints the output directory under `artifacts/`. Run `./packaging/Test.ps1 -Directory <absolute-release-directory>` to test the ZIPs.
+
+The [release workflow](.github/workflows/release.yml) can be run manually to test packaging without publishing. To publish, update [the release notes](packaging/Release.md), commit the changes, and push a new tag in the form `vX.Y.Z`. The workflow tests all portable builds and the install, upgrade and uninstall paths on a fresh Windows runner before creating a GitHub Release.

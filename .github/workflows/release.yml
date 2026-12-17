@@ -1,0 +1,51 @@
+name: Windows release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build Windows x64 downloads
+        id: build
+        run: |
+          $version = '0.0.0'
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            if ($env:GITHUB_REF_NAME -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Expected vX.Y.Z' }
+            $version = $env:GITHUB_REF_NAME.Substring(1)
+          }
+          ./packaging/Build.ps1 -Version $version
+      - name: Test portable apps, component selection, upgrade and uninstall
+        env:
+          PACKAGE_DIR: ${{ steps.build.outputs.directory }}
+          HOST_KIND: ${{ runner.environment }}
+        run: ./packaging/Test.ps1 -Directory $env:PACKAGE_DIR -TestInstaller
+      - name: Publish tested tag
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE_DIR: ${{ steps.build.outputs.directory }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $files = @(Get-ChildItem -LiteralPath $env:PACKAGE_DIR -File).FullName
+          if ($files.Count -ne 5) { throw 'Unexpected release contents' }
+          gh release create $tag @files --verify-tag --title "MediaSuite $tag" --notes-file packaging/Release.md
+          if ($LASTEXITCODE) { throw 'Release creation failed' }

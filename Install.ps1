@@ -1,10 +1,7 @@
 # Run from PowerShell after restoring the solution. Only the current user is registered.
 $ErrorActionPreference = 'Stop'
 $root = Join-Path $env:LOCALAPPDATA 'Programs\MediaSuite'
-$apps = @{
-    ImageViewer = @('.jpg','.jpeg','.jfif','.png','.webp','.gif','.bmp','.tif','.tiff','.ico')
-    VideoViewer = @('.mp4','.m4v','.wmv','.avi','.mov','.mkv','.webm','.mpg','.mpeg')
-}
+$apps = Import-PowerShellDataFile (Join-Path $PSScriptRoot "packaging\Associations.psd1")
 
 foreach ($name in $apps.Keys) {
     $project = Join-Path $PSScriptRoot "$name\$name.csproj"
