@@ -31,6 +31,9 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         WindowTheme.Apply(this);
+        _previewDelay.Tick += PreviewTick;
+        _releasePreview.Tick += (_, _) => ClosePreview();
+        _pipHide.Tick += (_, _) => HidePipControls();
         _singleClick.Tick += (_, _) => PlayClick(this, new RoutedEventArgs());
         Player.Volume = Volume.Value;
         _timer.Tick += (_, _) => UpdatePosition(Player.Position);
@@ -52,6 +55,7 @@ public partial class MainWindow : Window
 
     private void ResetPlayer()
     {
+        ClosePreview();
         _singleClick.Stop();
         _beforeClick = null;
         PlayOverlay.BeginAnimation(OpacityProperty, null);
@@ -109,6 +113,8 @@ public partial class MainWindow : Window
     private void Failed(object sender, ExceptionRoutedEventArgs e)
     {
         ResetPlayer();
+        if (_pip)
+            ExitPip();
         InfoPanel.Visibility = Visibility.Collapsed;
         FileName.Text = "VideoViewer";
         Empty.Visibility = Visibility.Visible;
@@ -166,6 +172,7 @@ public partial class MainWindow : Window
         e.Handled = true;
         if (slider == Timeline)
         {
+            HidePreview();
             _muteBeforeSeek = Player.IsMuted;
             Player.IsMuted = true;
             _resumeAfterSeek = _playing;
@@ -328,6 +335,9 @@ public partial class MainWindow : Window
     {
         _singleClick.Stop();
         SpeedButton.IsChecked = false;
+        if (_pip)
+            ExitPip();
+        HidePreview();
         _fullscreen.Toggle(this);
         Grid.SetRow(Header, _fullscreen.Active ? 1 : 0);
         Grid.SetRow(Footer, _fullscreen.Active ? 1 : 2);
@@ -337,6 +347,13 @@ public partial class MainWindow : Window
 
     private void RevealControls(object sender, MouseEventArgs e)
     {
+        if (_pip)
+        {
+            PipControls.Visibility = Visibility.Visible;
+            _pipHide.Stop();
+            _pipHide.Start();
+            return;
+        }
         if (!_fullscreen.Active || Mouse.Captured != null || SpeedPopup.IsOpen)
             return;
         double y = e.GetPosition(this).Y;
@@ -359,6 +376,8 @@ public partial class MainWindow : Window
             return;
         switch (e.Key)
         {
+            case Key.P when !e.IsRepeat: TogglePip(sender, e); break;
+            case Key.Escape when _pip: ExitPip(); break;
             case Key.F2 when !e.IsRepeat: RenameVideo(sender, e); break;
             case Key.I when !e.IsRepeat: ToggleInfo(sender, e); break;
             case Key.Space when !e.IsRepeat: PlayClick(sender, e); break;

@@ -22,7 +22,7 @@
     <Window.CommandBindings>
         <CommandBinding Command="ApplicationCommands.Open" Executed="Browse"/>
     </Window.CommandBindings>
-    <Grid>
+    <Grid x:Name="LayoutRoot">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition/>
@@ -68,6 +68,7 @@
                         <Separator/>
                         <MenuItem x:Name="RenameMenu" Header="Rename…" Click="RenameVideo" Tag="&#xE8AC;" InputGestureText="F2"/>
                         <MenuItem x:Name="InfoMenu" Header="Video information" Click="ToggleInfo" Tag="&#xE946;" InputGestureText="I"/>
+                        <MenuItem x:Name="PipMenu" Header="Picture in picture" Click="TogglePip" Tag="&#xEE49;" InputGestureText="P"/>
                         <MenuItem x:Name="FullscreenMenu" Click="FullscreenClick" InputGestureText="F11"/>
                     </ContextMenu>
                 </Grid.ContextMenu>
@@ -108,6 +109,13 @@
             <Button DockPanel.Dock="Right" Click="RenameVideo" Style="{StaticResource Tool}" Content="&#xE8AC;"
                     ToolTip="Rename file (F2)" AutomationProperties.Name="Rename file"
                     IsEnabled="{Binding IsEnabled, ElementName=PlayButton}"/>
+            <Button DockPanel.Dock="Right" Style="{StaticResource Tool}" ToolTip="Picture in picture (P)"
+                    AutomationProperties.Name="Picture in picture" Click="TogglePip" IsEnabled="{Binding IsEnabled, ElementName=PlayButton}">
+                <Grid Width="20" Height="16">
+                    <Rectangle Stroke="#DEE3EB" StrokeThickness="1.5" RadiusX="2" RadiusY="2"/>
+                    <Rectangle Fill="#D3BCFF" Width="9" Height="6" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="3"/>
+                </Grid>
+            </Button>
             <ToggleButton x:Name="SpeedButton" DockPanel.Dock="Right" Width="36" Padding="0"
                           ToolTip="Playback speed" AutomationProperties.Name="Playback speed">
                 <Path Stroke="#DEE3EB" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
@@ -141,7 +149,7 @@
         </DockPanel>
         <Border Grid.Row="2" x:Name="Footer" Background="#1B1E24" Padding="14,6,14,12" VerticalAlignment="Bottom">
             <StackPanel>
-                <Slider x:Name="Timeline" Template="{StaticResource MediaTrack}" PreviewMouseLeftButtonDown="StartSliderDrag"
+                <Slider MouseMove="HoverTimeline" MouseLeave="LeaveTimeline" x:Name="Timeline" Template="{StaticResource MediaTrack}" PreviewMouseLeftButtonDown="StartSliderDrag"
                         PreviewMouseMove="MoveSliderDrag" PreviewMouseLeftButtonUp="StopSliderDrag"
                         LostMouseCapture="FinishSeek" IsEnabled="False" Maximum="1" ValueChanged="Seek" AutomationProperties.Name="Position"/>
                 <DockPanel>
@@ -164,6 +172,25 @@
                 </DockPanel>
             </StackPanel>
         </Border>
+        <StackPanel x:Name="PipControls" Grid.Row="1" Visibility="Collapsed" Orientation="Horizontal"
+                    HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,10">
+            <Button Style="{StaticResource Tool}" Click="PlayClick" Background="#DD282630"
+                    Content="{Binding Content, ElementName=PlayButton}" ToolTip="Play / pause (Space)"/>
+            <Button Background="#DD282630" Margin="6,0,0,0" Click="TogglePip" Content="Restore" ToolTip="Restore (P)"/>
+        </StackPanel>
+        <Canvas Grid.RowSpan="3" IsHitTestVisible="False" ClipToBounds="True">
+            <Border x:Name="PreviewCard" Visibility="Collapsed" Background="#FA1E2127"
+                    Padding="4" BorderThickness="1" BorderBrush="#706681" CornerRadius="7">
+                <StackPanel>
+                    <Grid x:Name="PreviewSurface" Width="192" Height="108" Background="Black">
+                        <MediaElement x:Name="PreviewPlayer" LoadedBehavior="Manual" UnloadedBehavior="Close"
+                                      Volume="0" IsMuted="True" ScrubbingEnabled="True" Stretch="Uniform"
+                                      MediaOpened="PreviewOpened" MediaFailed="PreviewFailed"/>
+                    </Grid>
+                    <TextBlock x:Name="PreviewTime" HorizontalAlignment="Center" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                </StackPanel>
+            </Border>
+        </Canvas>
         <Border x:Name="VolumeOverlay" Grid.Row="1" Opacity="0" IsHitTestVisible="False"
                 HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,72,0,0"
                 Background="#E0181921" BorderBrush="#404F5264" BorderThickness="1" CornerRadius="12" Padding="16,10">

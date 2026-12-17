@@ -38,9 +38,9 @@
                 </Button>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <Button Style="{StaticResource Tool}" Command="ApplicationCommands.Undo" Content="&#xE7A7;"
-                            ToolTip="Undo crop (Ctrl+Z)" AutomationProperties.Name="Undo"/>
+                            ToolTip="Undo (Ctrl+Z)" AutomationProperties.Name="Undo"/>
                     <Button Style="{StaticResource Tool}" Command="ApplicationCommands.Redo" Content="&#xE7A6;"
-                            ToolTip="Redo crop (Ctrl+Y)" AutomationProperties.Name="Redo"/>
+                            ToolTip="Redo (Ctrl+Y)" AutomationProperties.Name="Redo"/>
                     <Border Style="{StaticResource Divider}"/>
                     <Button Style="{StaticResource Tool}" Command="ApplicationCommands.Paste" Content="&#xE77F;"
                             ToolTip="Paste (Ctrl+V)" AutomationProperties.Name="Paste"/>
@@ -52,6 +52,23 @@
                             <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7A8;" FontSize="15" VerticalAlignment="Center"/>
                             <TextBlock Text="Crop" Margin="8,0,0,0" FontSize="13" FontWeight="SemiBold"/>
                         </StackPanel>
+                    </Button>
+                    <Button x:Name="Tools" Style="{StaticResource Tool}" Content="&#xE70F;" Click="OpenTools"
+                            ToolTip="Rotate, flip, resize or pick a color" AutomationProperties.Name="Edit image"
+                            IsEnabled="{Binding IsEnabled, ElementName=CropButton}">
+                        <Button.ContextMenu>
+                            <ContextMenu MinWidth="220">
+                                <ContextMenu.Resources>
+                                    <ResourceDictionary Source="/MediaSuite.UI;component/MediaMenu.xaml"/>
+                                </ContextMenu.Resources>
+                                <MenuItem Header="Rotate left" CommandParameter="Left" Click="TransformImage" Tag="&#xE7AD;" InputGestureText="L"/>
+                                <MenuItem Header="Rotate right" CommandParameter="Right" Click="TransformImage" Tag="&#xE7AD;" InputGestureText="R"/>
+                                <MenuItem Header="Flip horizontally" CommandParameter="Horizontal" Click="TransformImage" Tag="&#xE8AB;" InputGestureText="H"/>
+                                <MenuItem Header="Flip vertically" CommandParameter="Vertical" Click="TransformImage" Tag="&#xE8AB;" InputGestureText="V"/>
+                                <MenuItem Header="Resize…" Click="ResizeImage" Tag="&#xE744;"/>
+                                <MenuItem Header="Color picker" Click="TogglePicker" Tag="&#xEF3C;" InputGestureText="P"/>
+                            </ContextMenu>
+                        </Button.ContextMenu>
                     </Button>
                     <Button x:Name="InfoButton" Click="ToggleInfo" IsEnabled="False" Style="{StaticResource Tool}"
                             Content="&#xE946;" ToolTip="Image information (I)" AutomationProperties.Name="Image information"/>
@@ -148,6 +165,12 @@
                         <MenuItem Header="Copy" Command="ApplicationCommands.Copy" Tag="&#xE8C8;" InputGestureText="Ctrl+C"/>
                         <Separator/>
                         <MenuItem x:Name="CropMenu" Header="Crop" Click="StartCrop" Tag="&#xE7A8;"/>
+                        <MenuItem IsEnabled="{Binding IsEnabled, Source={x:Reference CropButton}}" Header="Rotate left" CommandParameter="Left" Click="TransformImage" Tag="&#xE7AD;" InputGestureText="L"/>
+                        <MenuItem IsEnabled="{Binding IsEnabled, Source={x:Reference CropButton}}" Header="Rotate right" CommandParameter="Right" Click="TransformImage" Tag="&#xE7AD;" InputGestureText="R"/>
+                        <MenuItem IsEnabled="{Binding IsEnabled, Source={x:Reference CropButton}}" Header="Flip horizontally" CommandParameter="Horizontal" Click="TransformImage" Tag="&#xE8AB;" InputGestureText="H"/>
+                        <MenuItem IsEnabled="{Binding IsEnabled, Source={x:Reference CropButton}}" Header="Flip vertically" CommandParameter="Vertical" Click="TransformImage" Tag="&#xE8AB;" InputGestureText="V"/>
+                        <MenuItem IsEnabled="{Binding IsEnabled, Source={x:Reference CropButton}}" Header="Resize…" Click="ResizeImage" Tag="&#xE744;"/>
+                        <MenuItem IsEnabled="{Binding IsEnabled, Source={x:Reference CropButton}}" Header="Color picker" Click="TogglePicker" Tag="&#xEF3C;" InputGestureText="P"/>
                         <MenuItem x:Name="ApplyMenu" Header="Apply crop" Click="ApplyCrop" Tag="&#xE73E;" InputGestureText="Enter"/>
                         <MenuItem x:Name="CancelMenu" Header="Cancel crop" Click="CancelCrop" Tag="&#xE711;" InputGestureText="Esc"/>
                         <MenuItem Header="Undo" Command="ApplicationCommands.Undo" Tag="&#xE7A7;" InputGestureText="Ctrl+Z"/>
@@ -172,6 +195,14 @@
                             HorizontalAlignment="Right" Click="NextImage" Content="&#xE76C;"
                             ToolTip="Next image (→)" AutomationProperties.Name="Next image"/>
                 </Grid>
+                <Border x:Name="ColorPanel" Visibility="Collapsed" IsHitTestVisible="False"
+                        VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,56"
+                        Background="#EE1B1E24" BorderBrush="#485160" BorderThickness="1" CornerRadius="9" Padding="12,8">
+                    <StackPanel Orientation="Horizontal">
+                        <Border x:Name="Swatch" Width="24" Height="24" CornerRadius="4" BorderBrush="#A5D7FA" BorderThickness="1"/>
+                        <TextBlock x:Name="ColorText" Margin="10,0,0,0" FontSize="13" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
                 <Canvas x:Name="CropOverlay" Visibility="Collapsed" Background="Transparent" ClipToBounds="True">
                     <Path Fill="#A0000000" IsHitTestVisible="False">
                         <Path.Data>

@@ -48,6 +48,8 @@ public partial class MainWindow
     {
         string prefix = _videos.Length > 1 ? $"{_videoIndex + 1} / {_videos.Length}   " : "";
         FileName.Text = prefix + Path.GetFileName(path);
+        if (_pip)
+            Title = FileName.Text;
     }
 
     private void PreviousVideo(object sender, RoutedEventArgs e) => NavigateVideo(-1);
@@ -95,6 +97,9 @@ public partial class MainWindow
         PreviousMenu.IsEnabled = NextMenu.IsEnabled = _videos.Length > 1;
         FrameMenu.IsEnabled = CanCopyFrame;
         PreviousFrameMenu.IsEnabled = NextFrameMenu.IsEnabled = CanStep;
+        PipMenu.IsEnabled = PlayButton.IsEnabled || _pip;
+        PipMenu.Header = _pip ? "Restore window" : "Picture in picture";
+        InfoMenu.IsEnabled = PlayButton.IsEnabled && !_pip;
         FullscreenMenu.Header = _fullscreen.Active ? "Exit fullscreen" : "Fullscreen";
         FullscreenMenu.Tag = _fullscreen.Active ? "\uE73F" : "\uE740";
     }

@@ -54,6 +54,7 @@ public partial class MainWindow
             return;
 
         _pendingNavigation = null;
+        StopPicking();
         _previousView = (_fitToWindow, _zoom, _offset);
         int x = _image.PixelWidth / 10;
         int y = _image.PixelHeight / 10;
@@ -142,12 +143,17 @@ public partial class MainWindow
 
     private void ApplyCrop(object sender, RoutedEventArgs e)
     {
-        _history.Apply(_crop);
-        DisplayCurrent();
+        ApplyEdit(new Edit(EditKind.Crop, _crop));
     }
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Escape && _picker != null)
+        {
+            StopPicking();
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.F11 || (e.Key == Key.Escape && _fullscreen && CropOverlay.Visibility != Visibility.Visible))
         {
             if (!e.IsRepeat)
@@ -169,6 +175,21 @@ public partial class MainWindow
         }
         if (CropOverlay.Visibility != Visibility.Visible)
         {
+            if (_image != null && !e.IsRepeat && Keyboard.Modifiers == ModifierKeys.None &&
+                e.Key is Key.R or Key.L or Key.H or Key.V or Key.P)
+            {
+                switch (e.Key)
+                {
+                    case Key.R: ApplyEdit(new Edit(EditKind.Right)); break;
+                    case Key.L: ApplyEdit(new Edit(EditKind.Left)); break;
+                    case Key.H: ApplyEdit(new Edit(EditKind.Horizontal)); break;
+                    case Key.V: ApplyEdit(new Edit(EditKind.Vertical)); break;
+                    case Key.P: TogglePicker(sender, e); break;
+                }
+                e.Handled = true;
+                return;
+            }
+
             if (_files.Length > 1 && Keyboard.Modifiers == ModifierKeys.None &&
                 e.Key is Key.Left or Key.Right)
             {

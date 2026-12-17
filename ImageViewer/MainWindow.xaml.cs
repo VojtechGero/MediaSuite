@@ -117,6 +117,7 @@ public partial class MainWindow : Window
     {
         _pendingNavigation = null;
         _download?.Cancel();
+        StopPicking();
         Viewport.ReleaseMouseCapture();
         EndCrop();
         _image = image;
@@ -204,7 +205,7 @@ public partial class MainWindow : Window
         System.Windows.Controls.Canvas.SetTop(MainImage, _offset.Y);
         if (CropOverlay.Visibility == Visibility.Visible)
             UpdateCropOverlay();
-        Viewport.Cursor = _dragStart.HasValue ? Cursors.SizeAll :
+        Viewport.Cursor = _picker != null ? Cursors.Cross : _dragStart.HasValue ? Cursors.SizeAll :
             CanPan ? Cursors.Hand : Cursors.Arrow;
     }
 
@@ -241,6 +242,12 @@ public partial class MainWindow : Window
 
     private void Viewport_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        if (_picker != null)
+        {
+            PickPixel(e.GetPosition(Viewport), true);
+            e.Handled = true;
+            return;
+        }
         if (e.ClickCount == 2 && _image != null)
         {
             ToggleFullscreen();
@@ -258,7 +265,9 @@ public partial class MainWindow : Window
 
     private void Viewport_MouseMove(object sender, MouseEventArgs e)
     {
-        if (_dragStart is Point start)
+        if (_picker != null)
+            PickPixel(e.GetPosition(Viewport), false);
+        else if (_dragStart is Point start)
         {
             _offset = _dragOffset + (e.GetPosition(Viewport) - start);
             UpdateImage();

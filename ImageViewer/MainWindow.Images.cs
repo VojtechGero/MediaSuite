@@ -63,25 +63,8 @@ public partial class MainWindow
     }
     private string[] _files = [];
     private int _index;
-    private readonly Dictionary<string, CropHistory> _histories = new(StringComparer.OrdinalIgnoreCase);
-    private CropHistory _history = new();
-
-    // Store absolute rectangles so browsing a folder doesn't retain decoded images.
-    private sealed class CropHistory
-    {
-        public readonly List<Int32Rect> Steps = [];
-        public int Position;
-        public Int32Rect Current => Position == 0 ? Int32Rect.Empty : Steps[Position - 1];
-
-        public void Apply(Int32Rect crop)
-        {
-            crop.X += Current.X;
-            crop.Y += Current.Y;
-            Steps.RemoveRange(Position, Steps.Count - Position);
-            Steps.Add(crop);
-            Position++;
-        }
-    }
+    private readonly Dictionary<string, EditHistory> _histories = new(StringComparer.OrdinalIgnoreCase);
+    private EditHistory _history = new();
 
     private string _memorySource = "Clipboard";
 
@@ -91,7 +74,7 @@ public partial class MainWindow
         _encoded = null;
         _memorySource = source;
         _files = [];
-        _history = new();
+        _history = new EditHistory(image);
         _original = image;
         DisplayCurrent();
     }
@@ -125,8 +108,8 @@ public partial class MainWindow
         _original = image;
         string path = _files[index];
         if (!_histories.TryGetValue(path, out var history) ||
-            history.Steps.Any(r => r.X + r.Width > image.PixelWidth || r.Y + r.Height > image.PixelHeight))
-            _histories[path] = history = new CropHistory();
+            !history.Matches(image))
+            _histories[path] = history = new EditHistory(image);
 
         _history = history;
         DisplayCurrent();
@@ -137,7 +120,7 @@ public partial class MainWindow
         if (_original == null)
             return;
 
-        ShowImage(_history.Position == 0 ? _original : new CroppedBitmap(_original, _history.Current), ImageName());
+        ShowImage(_history.Render(_original), ImageName());
     }
 
     private string ImageName()

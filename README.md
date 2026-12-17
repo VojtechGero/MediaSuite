@@ -59,7 +59,7 @@ Drop a local file onto either window or press **Ctrl+O**. Move the pointer to th
 | Both apps | Action |
 | --- | --- |
 | Double-click or F11 | Toggle fullscreen |
-| Esc | Cancel a crop or leave fullscreen |
+| Esc | Cancel a crop, exit the picker or leave picture-in-picture or fullscreen |
 | I | Show or hide file information |
 | F2 | Rename the file on disk, keeping its extension |
 
@@ -74,9 +74,12 @@ Drop a local file onto either window or press **Ctrl+O**. Move the pointer to th
 | Ctrl+C | Copy the current image or active crop selection |
 | Ctrl+S | Save the image or selection as a file |
 | Enter / Esc | Apply or cancel a crop |
-| Ctrl+Z / Ctrl+Y | Undo or redo a crop |
+| L / R | Rotate 90° left or right |
+| H / V | Flip horizontally or vertically |
+| P | Pick a pixel, click to copy its HEX color, then press Esc to exit |
+| Ctrl+Z / Ctrl+Y | Undo or redo an edit |
 
-Crop history stays in memory while you browse the folder. Applying a crop leaves the original file intact. **Save as** suggests a separate file. You can also drop an image from a browser if it provides image data or an accessible image URL.
+Open the pencil menu or right-click the image to resize it in pixels. The aspect ratio is locked by default. Edit history stays in memory while you browse the folder. Applying a crop leaves the original file intact. **Save as** suggests a separate file. You can also drop an image from a browser if it provides image data or an accessible image URL.
 
 ### VideoViewer
 
@@ -85,6 +88,8 @@ Crop history stays in memory while you browse the folder. Applying a crop leaves
 | Click or Space | Play or pause |
 | ← / → | Seek backward or forward five seconds |
 | Ctrl+← / Ctrl+→ | Previous or next video in the folder |
+| P | Toggle the resizable, always-on-top picture-in-picture window |
+| Hover over the timeline | Preview a frame without moving playback |
 | Drag the timeline | Scrub silently, then resume if playback was active |
 | Mouse wheel over video or volume | Adjust volume |
 | M | Mute or restore volume |

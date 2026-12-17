@@ -67,7 +67,7 @@ public partial class MainWindow
 
         rows["Original dimensions"] = $"{_original.PixelWidth} × {_original.PixelHeight} px";
         if (_history.Position > 0)
-            rows["Cropped dimensions"] = $"{_image.PixelWidth} × {_image.PixelHeight} px";
+            rows["Edited dimensions"] = $"{_image.PixelWidth} × {_image.PixelHeight} px";
         rows["Pixel format"] = $"{_original.Format} · {_original.Format.BitsPerPixel} bits per pixel";
         rows["Resolution"] = $"{_original.DpiX:0.##} × {_original.DpiY:0.##} dpi";
 

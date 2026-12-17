@@ -40,7 +40,7 @@ public partial class MainWindow
 
     private void ToggleInfo(object sender, RoutedEventArgs e)
     {
-        if (!PlayButton.IsEnabled)
+        if (_pip || !PlayButton.IsEnabled)
             return;
         InfoPanel.Visibility = InfoPanel.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
         RefreshInfo();
