@@ -11,6 +11,12 @@
 
 **ImageViewer** opens photos and screenshots, lets you crop a selection, and copies or saves the result. **VideoViewer** plays local videos and lets you pick a paused frame to copy. **AudioPlayer** plays a folder of music with album art, a seekable waveform and an always-on-top mini player. Each app has its own executable and can be set as a Windows default.
 
+<p align="center">
+  <a href="docs/screenshots/image.png"><img src="docs/screenshots/image.png" width="32%" alt="ImageViewer with an adjustable crop selection over a blue spiral"></a>
+  <a href="docs/screenshots/video.png"><img src="docs/screenshots/video.png" width="32%" alt="VideoViewer paused on a mountain sunset with the playback controls visible"></a>
+  <a href="docs/screenshots/audio.png"><img src="docs/screenshots/audio.png" width="32%" alt="AudioPlayer showing a folder playlist and the waveform of the selected song"></a>
+</p>
+
 ## Download for Windows x64
 
 [**Get the latest release**](https://github.com/VojtechGero/MediaSuite/releases/latest)
