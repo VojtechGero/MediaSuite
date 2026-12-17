@@ -13,23 +13,21 @@
 
 ## Download for Windows x64
 
-AudioPlayer is available from source on `feature/audio-player`. The v1.0.0 downloads contain ImageViewer and VideoViewer only.
-
 [**Get the latest release**](https://github.com/VojtechGero/MediaSuite/releases/latest)
 
 | File | Choose it when… |
 | --- | --- |
-| [MediaSuite-Setup.exe](https://github.com/VojtechGero/MediaSuite/releases/latest/download/MediaSuite-Setup.exe) | You want a per-user installation with a choice of viewers, optional desktop shortcuts and an uninstaller. |
-| [MediaSuite-Portable.zip](https://github.com/VojtechGero/MediaSuite/releases/latest/download/MediaSuite-Portable.zip) | You want both apps without installation. |
+| [MediaSuite-Portable.zip](https://github.com/VojtechGero/MediaSuite/releases/latest/download/MediaSuite-Portable.zip) | You want all three apps in one download. |
 | [ImageViewer.zip](https://github.com/VojtechGero/MediaSuite/releases/latest/download/ImageViewer.zip) | You only need the portable image viewer. |
 | [VideoViewer.zip](https://github.com/VojtechGero/MediaSuite/releases/latest/download/VideoViewer.zip) | You only need the portable video player. |
+| [AudioPlayer.zip](https://github.com/VojtechGero/MediaSuite/releases/latest/download/AudioPlayer.zip) | You only need the portable audio player. |
 
-The .NET runtime is included. Extract the entire ZIP before running a portable viewer. The installer preserves existing Windows defaults. To change them, open **Settings → Apps → Default apps**. To update an installed version, close both apps and run the new installer with the same components selected.
+The .NET runtime is included. Extract the entire ZIP into a permanent folder and run the app from there. To make it your default, right-click a media file, select **Open with → Choose another app**, browse to the executable and choose **Always**.
 
 The binaries are unsigned and may trigger a Microsoft Defender SmartScreen warning. A matching checksum confirms that the file matches the release. It does not authenticate the publisher. Compare a download's SHA-256 hash with the release's `SHA256SUMS.txt` using PowerShell.
 
 ```powershell
-Get-FileHash .\MediaSuite-Setup.exe -Algorithm SHA256
+Get-FileHash .\MediaSuite-Portable.zip -Algorithm SHA256
 ```
 
 ### From a video to a cropped still
@@ -46,7 +44,6 @@ You need Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dot
 ```powershell
 git clone https://github.com/VojtechGero/MediaSuite.git
 Set-Location MediaSuite
-git switch feature/audio-player
 dotnet restore MediaSuite.slnx
 dotnet build MediaSuite.slnx -c Release --no-restore
 ```
@@ -73,7 +70,7 @@ After restoring the solution, close any running copies of the apps and run the f
 .\Install.ps1
 ```
 
-The script publishes all three apps to `%LOCALAPPDATA%\Programs\MediaSuite` and registers them under **Open with** and **Default apps** for the current user. To choose which files they open, go to **Settings → Apps → Default apps** and search for each app. The installer preserves your current defaults.
+The script publishes all three apps to `%LOCALAPPDATA%\Programs\MediaSuite` and registers them under **Open with** and **Default apps** for the current user. To choose which files they open, go to **Settings → Apps → Default apps** and search for each app. The script preserves your current defaults.
 
 To update an installation, pull the latest source, restore the solution and run the script again.
 
@@ -164,6 +161,6 @@ Each app's `Assets` directory contains the vector artwork and a `BuildIcon.ps1` 
 
 ## Publishing a release
 
-Use PowerShell 7.2 or newer on Windows with the .NET 10 SDK. Run `./packaging/Build.ps1 -Version 1.0.0` to build locally. The script downloads a checksum-pinned Inno Setup compiler and prints the output directory under `artifacts/`. Run `./packaging/Test.ps1 -Directory <absolute-release-directory>` to test the ZIPs.
+Use PowerShell 7.2 or newer on Windows with the .NET 10 SDK. Run `./packaging/Build.ps1 -Version 1.1.0` to build locally. The script creates four portable ZIPs and SHA256SUMS.txt, then prints the output directory under `artifacts/`. Run `./packaging/Test.ps1 -Directory <absolute-release-directory>` to test the ZIPs.
 
-The [release workflow](.github/workflows/release.yml) can be run manually to test packaging without publishing. To publish, update [the release notes](packaging/Release.md), commit the changes, and push a new tag in the form `vX.Y.Z`. The workflow tests all portable builds and the install, upgrade and uninstall paths on a fresh Windows runner before creating a GitHub Release.
+The [release workflow](.github/workflows/release.yml) can be run manually to test packaging without publishing. To publish, update [the release notes](packaging/Release.md), commit the changes, and push a new tag in the form `vX.Y.Z`. The workflow tests all portable builds on a fresh Windows runner before creating a GitHub Release.

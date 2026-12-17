@@ -33,11 +33,10 @@ jobs:
             $version = $env:GITHUB_REF_NAME.Substring(1)
           }
           ./packaging/Build.ps1 -Version $version
-      - name: Test portable apps, component selection, upgrade and uninstall
+      - name: Test individual and combined portable packages
         env:
           PACKAGE_DIR: ${{ steps.build.outputs.directory }}
-          HOST_KIND: ${{ runner.environment }}
-        run: ./packaging/Test.ps1 -Directory $env:PACKAGE_DIR -TestInstaller
+        run: ./packaging/Test.ps1 -Directory $env:PACKAGE_DIR
       - name: Publish tested tag
         if: github.event_name == 'push' && github.ref_type == 'tag'
         env:
@@ -46,6 +45,7 @@ jobs:
         run: |
           $tag = $env:GITHUB_REF_NAME
           $files = @(Get-ChildItem -LiteralPath $env:PACKAGE_DIR -File).FullName
-          if ($files.Count -ne 6) { throw 'Unexpected release contents' }
+          $expected = 'AudioPlayer.zip','ImageViewer.zip','VideoViewer.zip','MediaSuite-Portable.zip','SHA256SUMS.txt'
+          if (Compare-Object $expected @($files | Split-Path -Leaf)) { throw 'Unexpected release contents' }
           gh release create $tag @files --verify-tag --title "MediaSuite $tag" --notes-file packaging/Release.md
           if ($LASTEXITCODE) { throw 'Release creation failed' }

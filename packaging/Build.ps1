@@ -1,5 +1,5 @@
 #requires -Version 7.2
-param([Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version)
+param([Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version, [switch]$IncludeInstaller)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $work = Join-Path $root "artifacts/$Version-$([guid]::NewGuid().ToString('N'))"
@@ -8,37 +8,39 @@ $out = Join-Path $work 'release'
 New-Item -ItemType Directory -Path $publish,$out | Out-Null
 $apps = Import-PowerShellDataFile "$PSScriptRoot/Associations.psd1"
 
-# Use the same compiler locally and on the Windows runner.
-$archive = Join-Path $work 'inno.zip'
-Invoke-WebRequest 'https://api.nuget.org/v3-flatcontainer/tools.innosetup/6.7.3/tools.innosetup.6.7.3.nupkg' -OutFile $archive
-if ((Get-FileHash $archive).Hash -ne 'F780898E402FF80612CC8D9FCB8C6E02932BD1CB4C900FFDAA31F9341CFB49F4') {
-    throw 'Inno Setup package checksum mismatch'
-}
-Expand-Archive $archive "$work/compiler"
-$compiler = "$work/compiler/tools/ISCC.exe"
-
-function Write-Association([string]$app, [string]$key, [string]$name, [string]$value, [string]$flags = 'uninsdeletevalue') {
-    $escaped = $value.Replace('"','""')
-    'Root: HKCU; Subkey: "Software\{0}"; ValueType: string; ValueName: "{1}"; ValueData: "{2}"; Components: {3}; Flags: {4}' -f $key,$name,$escaped,$app,$flags
-}
-
-$registry = foreach ($app in $apps.Keys) {
-    $id = "MediaSuite.$app"
-    $cap = "MediaSuite\$app\Capabilities"
-    $exe = '"{app}\' + $app + '\' + $app + '.exe"'
-    Write-Association $app "Classes\$id" '' $app 'uninsdeletekey'
-    Write-Association $app "Classes\$id\DefaultIcon" '' "$exe,0"
-    Write-Association $app "Classes\$id\shell\open\command" '' ($exe + ' "%1"')
-    Write-Association $app $cap 'ApplicationName' $app 'uninsdeletekey'
-    Write-Association $app $cap 'ApplicationDescription' "MediaSuite $app"
-    Write-Association $app $cap 'ApplicationIcon' "$exe,0"
-    Write-Association $app 'RegisteredApplications' $app "Software\$cap"
-    foreach ($ext in $apps[$app]) {
-        Write-Association $app "$cap\FileAssociations" $ext $id
-        Write-Association $app "Classes\$ext\OpenWithProgids" $id ''
+if ($IncludeInstaller) {
+    # Use the same compiler locally and on the Windows runner.
+    $archive = Join-Path $work 'inno.zip'
+    Invoke-WebRequest 'https://api.nuget.org/v3-flatcontainer/tools.innosetup/6.7.3/tools.innosetup.6.7.3.nupkg' -OutFile $archive
+    if ((Get-FileHash $archive).Hash -ne 'F780898E402FF80612CC8D9FCB8C6E02932BD1CB4C900FFDAA31F9341CFB49F4') {
+        throw 'Inno Setup package checksum mismatch'
     }
+    Expand-Archive $archive "$work/compiler"
+    $compiler = "$work/compiler/tools/ISCC.exe"
+
+    function Write-Association([string]$app, [string]$key, [string]$name, [string]$value, [string]$flags = 'uninsdeletevalue') {
+        $escaped = $value.Replace('"','""')
+        'Root: HKCU; Subkey: "Software\{0}"; ValueType: string; ValueName: "{1}"; ValueData: "{2}"; Components: {3}; Flags: {4}' -f $key,$name,$escaped,$app,$flags
+    }
+
+    $registry = foreach ($app in $apps.Keys) {
+        $id = "MediaSuite.$app"
+        $cap = "MediaSuite\$app\Capabilities"
+        $exe = '"{app}\' + $app + '\' + $app + '.exe"'
+        Write-Association $app "Classes\$id" '' $app 'uninsdeletekey'
+        Write-Association $app "Classes\$id\DefaultIcon" '' "$exe,0"
+        Write-Association $app "Classes\$id\shell\open\command" '' ($exe + ' "%1"')
+        Write-Association $app $cap 'ApplicationName' $app 'uninsdeletekey'
+        Write-Association $app $cap 'ApplicationDescription' "MediaSuite $app"
+        Write-Association $app $cap 'ApplicationIcon' "$exe,0"
+        Write-Association $app 'RegisteredApplications' $app "Software\$cap"
+        foreach ($ext in $apps[$app]) {
+            Write-Association $app "$cap\FileAssociations" $ext $id
+            Write-Association $app "Classes\$ext\OpenWithProgids" $id ''
+        }
+    }
+    Set-Content "$work/Associations.iss" $registry -Encoding utf8BOM
 }
-Set-Content "$work/Associations.iss" $registry -Encoding utf8BOM
 
 function Compress-Viewer([string]$source, [string]$name) {
     [IO.Compression.ZipFile]::CreateFromDirectory($source, "$out/$name.zip", [IO.Compression.CompressionLevel]::Optimal, $false)
@@ -62,8 +64,10 @@ foreach ($app in $apps.Keys) {
     Compress-Viewer $dest $app
 }
 Compress-Viewer $publish 'MediaSuite-Portable'
-& $compiler /Q "/DSuiteVersion=$Version" "/DPublishDir=$publish" "/O$out" "$PSScriptRoot/MediaSuite.iss"
-if ($LASTEXITCODE) { throw 'Installer compilation failed' }
+if ($IncludeInstaller) {
+    & $compiler /Q "/DSuiteVersion=$Version" "/DPublishDir=$publish" "/O$out" "$PSScriptRoot/MediaSuite.iss"
+    if ($LASTEXITCODE) { throw 'Installer compilation failed' }
+}
 Get-ChildItem $out -File | Sort-Object Name | ForEach-Object {
     '{0}  {1}' -f (Get-FileHash $_.FullName).Hash.ToLowerInvariant(),$_.Name
 } | Set-Content "$out/SHA256SUMS.txt" -Encoding ascii
