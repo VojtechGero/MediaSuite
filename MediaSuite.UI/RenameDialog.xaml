@@ -8,12 +8,12 @@
         <DockPanel Margin="0,12">
             <TextBlock DockPanel.Dock="Right" x:Name="Extension" VerticalAlignment="Center" Margin="6,0" FontSize="14"/>
             <TextBox x:Name="NewName" Padding="8,6" FontSize="14" Background="#141518"
-                     Foreground="White" CaretBrush="White" BorderBrush="#A5D7FA"/>
+                     Foreground="White" CaretBrush="White" BorderBrush="{DynamicResource MediaAccent}"/>
         </DockPanel>
         <TextBlock x:Name="ErrorText" Foreground="#FFB7A7" TextWrapping="Wrap"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
             <Button Content="Cancel" IsCancel="True" Padding="14,6" Margin="0,0,8,0"/>
-            <Button Content="Rename" Background="#A5D7FA" IsDefault="True" Click="Confirm" Padding="14,6"/>
+            <Button Content="Rename" Background="{DynamicResource MediaAccent}" IsDefault="True" Click="Confirm" Padding="14,6"/>
         </StackPanel>
     </StackPanel>
 </Window>

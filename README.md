@@ -2,14 +2,18 @@
   <img src="docs/image-viewer.png" width="84" alt="ImageViewer">
   &nbsp;&nbsp;
   <img src="docs/video-viewer.png" width="84" alt="VideoViewer">
+  &nbsp;&nbsp;
+  <img src="docs/audio-player.png" width="84" alt="AudioPlayer">
 </p>
 
 <h1 align="center">MediaSuite</h1>
-<p align="center">Two Windows desktop apps for browsing images and playing videos, built with C#, WPF and .NET 10.</p>
+<p align="center">Three Windows desktop apps for images, video and music, built with C#, WPF and .NET 10.</p>
 
-**ImageViewer** opens photos and screenshots, lets you crop a selection, and copies or saves the result. **VideoViewer** plays local videos and lets you pick a paused frame to copy. Each has its own executable, so you can use either one as your default Windows app.
+**ImageViewer** opens photos and screenshots, lets you crop a selection, and copies or saves the result. **VideoViewer** plays local videos and lets you pick a paused frame to copy. **AudioPlayer** plays a folder of music with album art, a seekable waveform and an always-on-top mini player. Each app has its own executable and can be set as a Windows default.
 
 ## Download for Windows x64
+
+AudioPlayer is available from source on `feature/audio-player`. The v1.0.0 downloads contain ImageViewer and VideoViewer only.
 
 [**Get the latest release**](https://github.com/VojtechGero/MediaSuite/releases/latest)
 
@@ -22,7 +26,7 @@
 
 The .NET runtime is included. Extract the entire ZIP before running a portable viewer. The installer preserves existing Windows defaults. To change them, open **Settings → Apps → Default apps**. To update an installed version, close both apps and run the new installer with the same components selected.
 
-The binaries are unsigned. Compare a download's SHA-256 hash with the release's `SHA256SUMS.txt` using PowerShell.
+The binaries are unsigned and may trigger a Microsoft Defender SmartScreen warning. A matching checksum confirms that the file matches the release. It does not authenticate the publisher. Compare a download's SHA-256 hash with the release's `SHA256SUMS.txt` using PowerShell.
 
 ```powershell
 Get-FileHash .\MediaSuite-Setup.exe -Algorithm SHA256
@@ -42,15 +46,17 @@ You need Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dot
 ```powershell
 git clone https://github.com/VojtechGero/MediaSuite.git
 Set-Location MediaSuite
+git switch feature/audio-player
 dotnet restore MediaSuite.slnx
 dotnet build MediaSuite.slnx -c Release --no-restore
 ```
 
-Start either viewer directly from the build. This leaves your Windows file associations unchanged.
+Start any app directly from the build. This leaves your Windows file associations unchanged.
 
 ```powershell
 .\ImageViewer\bin\Release\net10.0-windows\ImageViewer.exe
 .\VideoViewer\bin\Release\net10.0-windows\VideoViewer.exe
+.\AudioPlayer\bin\Release\net10.0-windows10.0.19041.0\AudioPlayer.exe
 ```
 
 You can also pass a file path as the first argument. Quote paths that contain spaces.
@@ -61,21 +67,21 @@ You can also pass a file path as the first argument. Quote paths that contain sp
 
 ## Developer installation from source
 
-After restoring the solution, close any running copies of both viewers and run the following from the repository root.
+After restoring the solution, close any running copies of the apps and run the following from the repository root.
 
 ```powershell
 .\Install.ps1
 ```
 
-The script publishes both apps to `%LOCALAPPDATA%\Programs\MediaSuite` and registers them under **Open with** and **Default apps** for the current user. To choose which files they open, go to **Settings → Apps → Default apps** and search for each viewer. The installer preserves your current defaults.
+The script publishes all three apps to `%LOCALAPPDATA%\Programs\MediaSuite` and registers them under **Open with** and **Default apps** for the current user. To choose which files they open, go to **Settings → Apps → Default apps** and search for each app. The installer preserves your current defaults.
 
 To update an installation, pull the latest source, restore the solution and run the script again.
 
 ## Controls
 
-Drop a local file onto either window or press **Ctrl+O**. Move the pointer to the left or right edge to reveal folder navigation. In fullscreen, move to the top or bottom edge to reveal the toolbars. Right-click the viewing area for more actions.
+Drop a local file onto any window or press **Ctrl+O**. In ImageViewer and VideoViewer, move the pointer to the left or right edge to reveal folder navigation. In fullscreen, move to the top or bottom edge to reveal the toolbars. Right-click the viewing area for more actions.
 
-| Both apps | Action |
+| ImageViewer and VideoViewer | Action |
 | --- | --- |
 | Double-click or F11 | Toggle fullscreen |
 | Esc | Cancel a crop, exit the picker or leave picture-in-picture or fullscreen |
@@ -117,6 +123,22 @@ Open the pencil menu or right-click the image to resize it in pixels. The aspect
 
 Use the speed control in the top toolbar to adjust playback from **50% to 200%**. This only affects playback. Frame stepping uses the reported frame rate, so variable-frame-rate footage can skip or repeat a frame.
 
+### AudioPlayer
+
+Open one song to load its folder in filename order, or select several files to build a playlist. You can also drop a folder onto the window. Click a playlist row to play it. The player reads the title, artist, album and artwork when available.
+
+| Input | Action |
+| --- | --- |
+| Space | Play or pause |
+| Click or drag the waveform | Seek on release |
+| ← / → | Seek five seconds |
+| Ctrl+← / Ctrl+→ | Previous or next track |
+| Mouse wheel outside the playlist / M | Adjust volume / mute |
+| S / R | Toggle shuffle / cycle repeat off, all, one |
+| P / Esc | Toggle the always-on-top mini player / restore the full window |
+
+AudioPlayer targets Windows 10 version 2004 or later. Windows handles playback. [NAudio](https://github.com/naudio/NAudio) decodes peaks in the background. Tracks longer than two hours or without a compatible waveform decoder keep a simple seek bar.
+
 ## Formats
 
 | Operation | Formats |
@@ -124,6 +146,7 @@ Use the speed control in the top toolbar to adjust playback from **50% to 200%**
 | Open images | JPEG, JFIF, PNG, WebP, GIF, BMP, TIFF, ICO |
 | Save images | PNG, JPEG, WebP, BMP, TIFF, GIF |
 | Browse videos | MP4, M4V, WMV, AVI, MOV, MKV, WebM, MPG, MPEG |
+| Browse audio | MP3, FLAC, WAV, M4A, AAC, WMA, OGG, OPUS (subject to installed Windows codecs) |
 
 ImageViewer displays the first frame of animated GIFs and the first page of multipage TIFF files. It uses SkiaSharp for WebP. VideoViewer uses WPF `MediaElement`, so playback depends on the codecs available in Windows. Files with the same extension can use different codecs.
 
@@ -133,6 +156,7 @@ ImageViewer displays the first frame of animated GIFs and the first page of mult
 | --- | --- |
 | [ImageViewer](ImageViewer/) | Image loading, zoom, cropping, clipboard and export |
 | [VideoViewer](VideoViewer/) | Playback, timeline, audio, metadata and frame capture |
+| [AudioPlayer](AudioPlayer/) | Music playback, waveform, folder playlist and mini player |
 | [MediaSuite.Core](MediaSuite.Core/) | Supported file extensions and file dialog filters |
 | [MediaSuite.UI](MediaSuite.UI/) | Shared WPF controls, menus, fullscreen, window theme and rename dialog |
 

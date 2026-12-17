@@ -25,7 +25,7 @@ function Invoke-Setup([string]$exe, [string[]]$options) {
 }
 
 try {
-    foreach ($name in @('MediaSuite-Portable','ImageViewer','VideoViewer')) {
+    foreach ($name in @('MediaSuite-Portable','ImageViewer','VideoViewer','AudioPlayer')) {
         $dest = Join-Path $workspace $name
         [IO.Compression.ZipFile]::ExtractToDirectory("$Directory/$name.zip", $dest)
         if ($name -eq 'MediaSuite-Portable') {
@@ -41,8 +41,8 @@ try {
     $install = "$env:LOCALAPPDATA\Programs\MediaSuite"
     if (Test-Path $install) { throw 'Existing installation found' }
     Invoke-Setup $setup @('/COMPONENTS=ImageViewer')
-    if (!(Test-Path "$install\ImageViewer\ImageViewer.exe") -or (Test-Path "$install\VideoViewer")) { throw 'Component selection failed' }
-    Invoke-Setup $setup @('/COMPONENTS=ImageViewer,VideoViewer','/TASKS=desktopicon')
+    if (!(Test-Path "$install\ImageViewer\ImageViewer.exe") -or (Test-Path "$install\VideoViewer") -or (Test-Path "$install\AudioPlayer")) { throw 'Component selection failed' }
+    Invoke-Setup $setup @('/COMPONENTS=ImageViewer,VideoViewer,AudioPlayer','/TASKS=desktopicon')
     foreach ($app in $apps.Keys) {
         Test-Viewer "$install\$app" $app
         $cap = Get-ItemPropertyValue 'HKCU:\Software\RegisteredApplications' -Name $app

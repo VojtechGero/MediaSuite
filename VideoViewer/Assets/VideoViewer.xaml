@@ -8,8 +8,8 @@
                     <GeometryDrawing.Brush>
                         <LinearGradientBrush StartPoint="0,0" EndPoint="0.8,1">
                             <GradientStop Color="#E2C8FF" Offset="0"/>
-                            <GradientStop Color="#916BFF" Offset="0.53"/>
-                            <GradientStop Color="#344AB9" Offset="1"/>
+                            <GradientStop Color="#C768FF" Offset="0.53"/>
+                            <GradientStop Color="#7B29BB" Offset="1"/>
                         </LinearGradientBrush>
                     </GeometryDrawing.Brush>
                 </GeometryDrawing>
@@ -19,8 +19,8 @@
                     </GeometryDrawing.Geometry>
                     <GeometryDrawing.Brush>
                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#23457B" Offset="0"/>
-                            <GradientStop Color="#101D44" Offset="0.8"/>
+                            <GradientStop Color="#632B89" Offset="0"/>
+                            <GradientStop Color="#2F104D" Offset="0.8"/>
                         </LinearGradientBrush>
                     </GeometryDrawing.Brush>
                 </GeometryDrawing>
@@ -31,8 +31,8 @@
                     <GeometryDrawing Geometry="M34,56 H237 V223 H34 Z">
                         <GeometryDrawing.Brush>
                             <LinearGradientBrush StartPoint="0.3,0" EndPoint="0.7,1">
-                                <GradientStop Color="#704BE8" Offset="0"/>
-                                <GradientStop Color="#EF88DC" Offset="0.85"/>
+                                <GradientStop Color="#953AED" Offset="0"/>
+                                <GradientStop Color="#EC80F5" Offset="0.85"/>
                             </LinearGradientBrush>
                         </GeometryDrawing.Brush>
                     </GeometryDrawing>
