@@ -7,10 +7,11 @@ namespace AudioPlayer;
 
 public sealed class Waveform : FrameworkElement
 {
-    static readonly Brush Accent = new SolidColorBrush(Color.FromRgb(255, 161, 106));
-    static readonly Brush Neutral = new SolidColorBrush(Color.FromRgb(94, 97, 112));
+    Brush Accent => (Brush)FindResource("MediaAccent");
+    static readonly Brush Neutral = new SolidColorBrush(Color.FromRgb(95, 98, 106));
     float[] peaks = [];
     StreamGeometry? bars;
+    Size barSize;
     double progress;
 
     public event Action<double>? Seek;
@@ -62,12 +63,6 @@ public sealed class Waveform : FrameworkElement
         return result;
     }
 
-    protected override void OnRenderSizeChanged(SizeChangedInfo info)
-    {
-        bars = null;
-        base.OnRenderSizeChanged(info);
-    }
-
     StreamGeometry BuildBars()
     {
         var shape = new StreamGeometry();
@@ -95,13 +90,17 @@ public sealed class Waveform : FrameworkElement
     protected override void OnRender(DrawingContext dc)
     {
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
-        bars ??= BuildBars();
+        if (bars == null || barSize != RenderSize)
+        {
+            bars = BuildBars();
+            barSize = RenderSize;
+        }
         dc.DrawGeometry(Neutral, null, bars);
         double x = progress * ActualWidth;
         dc.PushClip(new RectangleGeometry(new Rect(0, 0, x, ActualHeight)));
         dc.DrawGeometry(Accent, null, bars);
         dc.Pop();
-        dc.DrawRoundedRectangle(Accent, null, new Rect(x - 1, 0, 2, ActualHeight), 1, 1);
+        dc.DrawRoundedRectangle(Accent, null, new Rect(x - 2, 0, 4, ActualHeight), 2, 2);
     }
 
     void PreviewPosition(MouseEventArgs e)

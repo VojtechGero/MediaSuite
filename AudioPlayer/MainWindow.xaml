@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:AudioPlayer"
         Title="AudioPlayer" Icon="Assets/AudioPlayer.ico" Width="870" Height="600"
-        MinWidth="680" MinHeight="525" Background="#15161B" Foreground="#F6F4F2"
+        MinWidth="680" MinHeight="525" Background="#131416" Foreground="#F3F4F7"
         AllowDrop="True" PreviewDragOver="DragFiles" PreviewDragEnter="DragFiles"
         PreviewDragLeave="DragLeft" PreviewDrop="DropFiles" PreviewKeyDown="KeyPressed"
         PreviewMouseWheel="VolumeWheel">
@@ -15,10 +15,9 @@
             </ResourceDictionary.MergedDictionaries>
             <Style x:Key="ControlIcon" TargetType="Button" BasedOn="{StaticResource Tool}">
                 <Setter Property="Width" Value="40"/>
-                <Setter Property="Focusable" Value="False"/>
             </Style>
             <Style x:Key="Caption" TargetType="TextBlock">
-                <Setter Property="Foreground" Value="#AFB1BF"/>
+                <Setter Property="Foreground" Value="{StaticResource Secondary}"/>
                 <Setter Property="FontSize" Value="12"/>
                 <Setter Property="VerticalAlignment" Value="Center"/>
                 <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -34,14 +33,13 @@
             <RowDefinition/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <DockPanel Background="#202127" Height="52">
-            <Button Command="ApplicationCommands.Open" Margin="14,0,12,0" ToolTip="Open audio (Ctrl+O)"
-                    Background="#44312C" Foreground="#FFB180" FontWeight="SemiBold" Padding="14,0" Content="Open"/>
+        <DockPanel Background="{StaticResource Chrome}" Height="56">
+            <Button Command="ApplicationCommands.Open" Style="{StaticResource OpenFile}" Margin="16,0,12,0"/>
             <Button DockPanel.Dock="Right" Click="ToggleMini" Style="{StaticResource ControlIcon}"
-                    Margin="0,0,10,0" ToolTip="Mini player (P)" AutomationProperties.Name="Toggle mini player">
+                    Margin="0,0,16,0" ToolTip="Mini player (P)" AutomationProperties.Name="Toggle mini player">
                 <Grid Width="20" Height="16">
                     <Rectangle Stroke="#DEE3EB" StrokeThickness="1.5" RadiusX="2" RadiusY="2"/>
-                    <Rectangle Fill="#FFA574" Width="9" Height="6" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="3"/>
+                    <Rectangle Fill="{DynamicResource MediaAccent}" Width="9" Height="6" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="3"/>
                 </Grid>
             </Button>
             <TextBlock x:Name="Header" Text="AudioPlayer" VerticalAlignment="Center" FontWeight="SemiBold"
@@ -49,35 +47,31 @@
         </DockPanel>
         <Grid Grid.Row="1" x:Name="Body">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="10*"/>
-                <ColumnDefinition Width="11*"/>
+                <ColumnDefinition Width="6*"/>
+                <ColumnDefinition Width="5*" MinWidth="288" MaxWidth="520"/>
             </Grid.ColumnDefinitions>
-            <Grid Margin="24,20,24,16">
+            <Grid Margin="24">
                 <Grid.RowDefinitions>
                     <RowDefinition/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                <Button Command="ApplicationCommands.Open" ToolTip="Open audio" Height="Auto" Padding="0"
+                <Button Command="ApplicationCommands.Open" ToolTip="Open audio" Height="Auto" Padding="0" MaxWidth="480" MaxHeight="480"
                         AutomationProperties.Name="Open audio">
                     <Viewbox Stretch="Uniform">
                         <Grid Width="300" Height="300">
-                            <Rectangle RadiusX="18" RadiusY="18">
-                                <Rectangle.Fill>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                        <GradientStop Color="#6E3A32" Offset="0"/>
-                                        <GradientStop Color="#341E2A" Offset="0.62"/>
-                                        <GradientStop Color="#221C28" Offset="1"/>
-                                    </LinearGradientBrush>
-                                </Rectangle.Fill>
-                            </Rectangle>
-                            <Ellipse Fill="#16141D" Width="248" Height="248" Stroke="#78483B"/>
-                            <Ellipse Stroke="#392C36" Width="220" Height="220"/>
-                            <Ellipse Stroke="#392C36" Width="196" Height="196"/>
-                            <Ellipse Stroke="#392C36" Width="172" Height="172"/>
-                            <Ellipse Fill="#FF935C" Width="108" Height="108"/>
-                            <TextBlock FontFamily="Segoe MDL2 Assets" Foreground="#341E24" FontSize="46"
-                                       Text="&#xE8D6;" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                            <Border CornerRadius="16">
+                            <Ellipse Fill="#101113" Stroke="#434449" StrokeThickness="2"/>
+                            <Ellipse Width="284" Height="284" Stroke="#242528" StrokeThickness="8"/>
+                            <Ellipse Width="264" Height="264" Stroke="#252629" StrokeThickness="12"/>
+                            <Ellipse Width="244" Height="244" Stroke="#252629" StrokeThickness="4"/>
+                            <Ellipse Width="224" Height="224" Stroke="#27282B" StrokeThickness="12"/>
+                            <Ellipse Width="204" Height="204" Stroke="#232427" StrokeThickness="4"/>
+                            <Ellipse Width="184" Height="184" Stroke="#222326" StrokeThickness="12"/>
+                            <Ellipse Width="160" Height="160" Stroke="#323337" StrokeThickness="2"/>
+                            <Ellipse Width="124" Height="124" Fill="{DynamicResource MediaAccent}"/>
+                            <Path Fill="#19191B" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,56"
+                                  Data="M0,8 h4 v10 h-4 Z M8,4 h4 v18 h-4 Z M16,0 h4 v26 h-4 Z M24,6 h4 v14 h-4 Z M32,9 h4 v8 h-4 Z"/>
+                            <Ellipse Width="12" Height="12" Fill="#131416"/>
+                            <Border CornerRadius="12">
                                 <Border.Background>
                                     <ImageBrush x:Name="Art" Stretch="UniformToFill"/>
                                 </Border.Background>
@@ -85,45 +79,61 @@
                         </Grid>
                     </Viewbox>
                 </Button>
-                <StackPanel Grid.Row="1" Margin="0,14,0,0">
-                    <TextBlock x:Name="TrackName" Text="Open or drop audio" FontSize="21" FontWeight="SemiBold"
+                <StackPanel Grid.Row="1" Margin="0,16,0,0">
+                    <TextBlock x:Name="TrackName" Text="Open or drop audio" FontSize="20" FontWeight="SemiBold"
                                HorizontalAlignment="Stretch" TextAlignment="Center" TextTrimming="CharacterEllipsis"/>
                     <TextBlock x:Name="Artist" Text="Choose a track to load its folder" Margin="0,4,0,0"
                                TextAlignment="Center" Style="{StaticResource Caption}" FontSize="14"/>
-                    <TextBlock x:Name="Album" Margin="0,3,0,0" TextAlignment="Center" Style="{StaticResource Caption}"/>
+                    <TextBlock x:Name="Album" Margin="0,4,0,0" TextAlignment="Center" Style="{StaticResource Caption}"/>
                 </StackPanel>
             </Grid>
-            <Border Grid.Column="1" Background="#1B1C22" CornerRadius="12" Margin="0,18,18,18" Padding="12">
+            <Border Grid.Column="1" Background="#18191C" BorderBrush="{StaticResource Hairline}" BorderThickness="1,0,0,0" Padding="12,16,8,8">
                 <DockPanel>
-                    <DockPanel DockPanel.Dock="Top" Margin="8,4,6,12">
+                    <DockPanel DockPanel.Dock="Top" Margin="12,0,16,12">
                         <TextBlock DockPanel.Dock="Right" x:Name="Count" Style="{StaticResource Caption}"/>
-                        <TextBlock Text="Playlist" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="Playlist" FontSize="16" FontWeight="SemiBold"/>
                     </DockPanel>
                     <Grid>
-                        <TextBlock x:Name="Empty" Text="Your playlist will appear here" HorizontalAlignment="Center"
+                        <TextBlock x:Name="Empty" Text="Drop tracks or a folder here" HorizontalAlignment="Center"
                                    Style="{StaticResource Caption}"/>
-                        <ListBox x:Name="Queue" Background="Transparent" BorderThickness="0" Foreground="#EFF0F4"
+                        <ListBox x:Name="Queue" Background="Transparent" BorderThickness="0" Foreground="#E6E7EB" Padding="0"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.VirtualizationMode="Recycling"
                                  SelectionChanged="SelectedTrack" HorizontalContentAlignment="Stretch">
+                            <ListBox.Resources>
+                                <Style TargetType="ScrollBar" BasedOn="{StaticResource SlimScroll}"/>
+                            </ListBox.Resources>
                             <ListBox.ItemContainerStyle>
                                 <Style TargetType="ListBoxItem">
                                     <Setter Property="Template">
                                         <Setter.Value>
                                             <ControlTemplate TargetType="ListBoxItem">
-                                                <Border x:Name="Row" Background="Transparent" Padding="10,10" CornerRadius="6">
-                                                    <DockPanel>
-                                                        <TextBlock x:Name="Number" Text="{Binding Number}" Width="34" Foreground="#9497A6"/>
+                                                <Border x:Name="Row" Background="Transparent" Height="36" CornerRadius="8"
+                                                        Margin="0,0,4,2" Padding="12,0" BorderThickness="1" BorderBrush="Transparent">
+                                                    <DockPanel VerticalAlignment="Center">
+                                                        <Grid Width="28" Margin="0,0,12,0">
+                                                            <TextBlock x:Name="Number" Text="{Binding Number}" TextAlignment="Right"
+                                                                       Style="{StaticResource Caption}" Typography.NumeralAlignment="Tabular"/>
+                                                            <TextBlock x:Name="Current" Visibility="Collapsed" Text="&#xE767;"
+                                                                       FontFamily="Segoe MDL2 Assets" FontSize="16" HorizontalAlignment="Right"
+                                                                       Foreground="{DynamicResource MediaAccent}"/>
+                                                        </Grid>
+                                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Extension}" Margin="12,0,0,0"
+                                                                   Style="{StaticResource Caption}" Foreground="{StaticResource Muted}"/>
                                                         <TextBlock Text="{Binding Name}" ToolTip="{Binding Path}" TextTrimming="CharacterEllipsis" FontSize="13"/>
                                                     </DockPanel>
                                                 </Border>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="Row" Property="Background" Value="#30313A"/>
+                                                        <Setter TargetName="Row" Property="Background" Value="#232428"/>
                                                     </Trigger>
                                                     <Trigger Property="IsSelected" Value="True">
-                                                        <Setter TargetName="Row" Property="Background" Value="#493128"/>
-                                                        <Setter Property="Foreground" Value="#FFAF80"/>
-                                                        <Setter TargetName="Number" Property="Foreground" Value="#FFAF80"/>
+                                                        <Setter TargetName="Row" Property="Background" Value="{StaticResource Raised}"/>
+                                                        <Setter TargetName="Current" Property="Visibility" Value="Visible"/>
+                                                        <Setter TargetName="Number" Property="Visibility" Value="Hidden"/>
+                                                        <Setter Property="Foreground" Value="{DynamicResource MediaAccent}"/>
+                                                    </Trigger>
+                                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                                        <Setter TargetName="Row" Property="BorderBrush" Value="#777C86"/>
                                                     </Trigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
@@ -136,35 +146,35 @@
                 </DockPanel>
             </Border>
         </Grid>
-        <Border Grid.Row="2" Background="#202127" Padding="18,9,18,12" x:Name="Footer">
+        <Border Grid.Row="2" Background="{StaticResource Chrome}" Padding="16,12,16,16" BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0" x:Name="Footer">
             <StackPanel>
                 <TextBlock x:Name="Status" TextWrapping="Wrap" Foreground="#FFB180" Visibility="Collapsed"/>
-                <local:Waveform x:Name="Wave" Height="62" Cursor="Hand" Focusable="False"
-                                AutomationProperties.Name="Seek in track"/>
-                <DockPanel Margin="0,1,0,4">
-                    <TextBlock x:Name="Elapsed" Text="0:00" Style="{StaticResource Caption}"/>
-                    <TextBlock x:Name="Duration" Text="0:00" HorizontalAlignment="Right" Style="{StaticResource Caption}"/>
+                <DockPanel Margin="0,0,0,12">
+                    <TextBlock x:Name="Elapsed" Text="00:00" Style="{StaticResource Clock}" Margin="0,0,12,0"/>
+                    <TextBlock x:Name="Duration" DockPanel.Dock="Right" Text="00:00" Style="{StaticResource Clock}" Margin="12,0,0,0"/>
+                    <local:Waveform x:Name="Wave" Height="48" Cursor="Hand" Focusable="False"
+                                    AutomationProperties.Name="Seek in track"/>
                 </DockPanel>
                 <Grid>
                     <TextBlock x:Name="Format" Style="{StaticResource Caption}" HorizontalAlignment="Left"/>
                     <StackPanel HorizontalAlignment="Center" Orientation="Horizontal" x:Name="Transport">
                         <Button x:Name="Shuffle" Click="ToggleShuffle" Style="{StaticResource ControlIcon}" Content="&#xE8B1;" ToolTip="Shuffle (S)"/>
                         <Button Click="Previous" Style="{StaticResource ControlIcon}" Content="&#xE892;" ToolTip="Previous (Ctrl+Left)"/>
-                        <Button x:Name="Play" Click="TogglePlay" Style="{StaticResource ControlIcon}" Background="#FFA16A"
-                                Foreground="#291715" Margin="6,0" Width="52" Height="40" Content="&#xE768;" ToolTip="Play / pause (Space)"/>
+                        <Button x:Name="Play" Click="TogglePlay" Style="{StaticResource ControlIcon}" Background="{DynamicResource MediaAccent}"
+                                Foreground="#291715" Margin="8,0" Width="48" Height="40" Content="&#xE768;" ToolTip="Play / pause (Space)"/>
                         <Button Click="Next" Style="{StaticResource ControlIcon}" Content="&#xE893;" ToolTip="Next (Ctrl+Right)"/>
                         <Button x:Name="Repeat" Click="ToggleRepeat" Style="{StaticResource ControlIcon}" Content="&#xE8EE;" ToolTip="Repeat off (R)"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" x:Name="VolumePanel">
                         <Button x:Name="Speaker" Click="Mute" Style="{StaticResource ControlIcon}" Content="&#xE767;" ToolTip="Mute (M)"/>
-                        <Slider x:Name="Volume" Maximum="1" Width="94" VerticalAlignment="Center" Value="0.55"
+                        <Slider x:Name="Volume" Maximum="1" Width="100" VerticalAlignment="Center" Value="0.55"
                                 Template="{StaticResource MediaTrack}" IsMoveToPointEnabled="True" ValueChanged="VolumeChanged"
                                 AutomationProperties.Name="Volume"/>
                     </StackPanel>
                 </Grid>
             </StackPanel>
         </Border>
-        <Border x:Name="DropHint" Grid.RowSpan="3" Background="#EB281C20" BorderBrush="#FFA16A" BorderThickness="2"
+        <Border x:Name="DropHint" Grid.RowSpan="3" Background="#EB151619" BorderBrush="{DynamicResource MediaAccent}" BorderThickness="2"
                 Visibility="Collapsed" IsHitTestVisible="False">
             <TextBlock Text="Drop to play" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="22"/>
         </Border>
