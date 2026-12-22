@@ -11,9 +11,7 @@
 
 **Just need one app?** Download [ImageViewer](https://github.com/VojtechGero/MediaSuite/releases/latest/download/ImageViewer.zip), [VideoViewer](https://github.com/VojtechGero/MediaSuite/releases/latest/download/VideoViewer.zip) or [AudioPlayer](https://github.com/VojtechGero/MediaSuite/releases/latest/download/AudioPlayer.zip) separately. Each works on its own and can be your default for its file types.
 
-> **Development preview**
->
-> The screenshots show the current source. The redesigned controls, slideshow, dedicated WebM player and audio visualizer are newer than [v1.1.0](https://github.com/VojtechGero/MediaSuite/releases/tag/v1.1.0). Check the release notes for the features in your download.
+This guide covers **MediaSuite 1.2.0**. The download links always point to the latest published release.
 
 ## Get started
 
@@ -61,7 +59,7 @@ Use Windows 10 version 2004 or later, or Windows 11, on x64.
 
 ImageViewer saves PNG, JPEG, WebP, GIF, BMP and TIFF. It displays the first frame of an animated GIF and the first page of a multipage TIFF.
 
-The development build uses the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) for local WebM playback. Other video and audio formats depend on the codecs installed in Windows. Files with the same extension can use different codecs.
+VideoViewer uses the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) for local WebM playback. Other video and audio formats depend on the codecs installed in Windows. Files with the same extension can use different codecs.
 
 <details>
 <summary>Verifying a download</summary>
