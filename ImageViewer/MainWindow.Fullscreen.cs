@@ -39,7 +39,7 @@ public partial class MainWindow
         TopBar.RenderTransform = BottomBar.RenderTransform = Transform.Identity;
         TopBar.SetCurrentValue(VisibilityProperty, fullscreen || _previousHeader != true
             ? Visibility.Collapsed : Visibility.Visible);
-        BottomBar.Visibility = fullscreen ? Visibility.Collapsed : Visibility.Visible;
+        BottomBar.Visibility = fullscreen || _image == null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void Window_MouseMove(object sender, MouseEventArgs e)

@@ -19,7 +19,7 @@ public partial class MainWindow
     private void ChangeSpeed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         Player.SpeedRatio = e.NewValue / 100;
-
+        Rate.Text = $"{Player.SpeedRatio:0.##}×";
     }
 
     private void ResetSpeed(object sender, RoutedEventArgs e) => Speed.Value = 100;
@@ -31,7 +31,7 @@ public partial class MainWindow
 
         string path = Player.Source.LocalPath;
         var dialog = new RenameDialog(path) { Owner = this };
-        var position = Player.Position;
+        var position = _playing ? Player.Position : TimeSpan.FromSeconds(Timeline.Value);
         bool play = _playing;
         ResetPlayer();
         dialog.ShowDialog();
@@ -49,15 +49,17 @@ public partial class MainWindow
     private record MediaInfo(Dictionary<string, string> Rows, double Fps);
     private Task<MediaInfo>? _mediaInfo;
 
-    private bool CanStep => CanCopyFrame && Timeline.IsEnabled && _mediaInfo is { IsCompletedSuccessfully: true, Result.Fps: > 0 };
+    private double FrameRate => _mediaInfo is { IsCompletedSuccessfully: true, Result.Fps: > 0 }
+        ? _mediaInfo.Result.Fps : Player.EstimatedFps;
+    private bool CanStep => CanCopyFrame && Timeline.IsEnabled && FrameRate > 0;
 
     private void StepFrame(int direction)
     {
         if (!CanStep)
             return;
 
-        double interval = 1 / _mediaInfo!.Result.Fps;
-        double current = _ended ? Timeline.Maximum : Player.Position.TotalSeconds;
+        double interval = 1 / FrameRate;
+        double current = _ended ? Timeline.Maximum : Timeline.Value;
         Timeline.Value = Math.Clamp(current + direction * interval, 0, Timeline.Maximum);
         Elapsed.Text = FormatTime(TimeSpan.FromSeconds(Timeline.Value)) + $".{TimeSpan.FromSeconds(Timeline.Value).Milliseconds:000}";
         PlayOverlay.BeginAnimation(OpacityProperty, null);
@@ -76,7 +78,7 @@ public partial class MainWindow
         {
             ["Source"] = path,
             ["File type"] = Path.GetExtension(path).TrimStart('.').ToUpperInvariant(),
-            ["Resolution"] = Resolution.Text,
+            ["Resolution"] = ResolutionText,
             ["Duration"] = Player.NaturalDuration.HasTimeSpan ? FormatTime(Player.NaturalDuration.TimeSpan) : "Unknown",
             ["Audio"] = Player.HasAudio ? "Yes" : "No"
         };
@@ -91,6 +93,8 @@ public partial class MainWindow
         {
             rows["File"] = "Unavailable";
         }
+        if (Player.EstimatedFps > 0 && _mediaInfo is not { IsCompletedSuccessfully: true, Result.Fps: > 0 })
+            rows["Estimated frame rate"] = $"{Player.EstimatedFps:0.#} fps";
         Details.ItemsSource = rows;
         if (_mediaInfo == null)
             return;

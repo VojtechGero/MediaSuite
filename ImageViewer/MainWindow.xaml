@@ -1,15 +1,41 @@
 <Window x:Class="ImageViewer.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Background="#121315" Foreground="#F3F4F7" Title="ImageViewer" Icon="Assets/ImageViewer.ico" AllowDrop="True" PreviewDragEnter="ImageDragOver" PreviewDragOver="ImageDragOver" PreviewDragLeave="ImageDragLeave"
+        Background="#111214" FontFamily="Segoe UI" Foreground="#F3F4F7" Title="ImageViewer" Icon="Assets/ImageViewer.ico" AllowDrop="True" PreviewDragEnter="ImageDragOver" PreviewDragOver="ImageDragOver" PreviewDragLeave="ImageDragLeave"
         PreviewMouseMove="Window_MouseMove" MouseLeave="Window_MouseLeave" PreviewDrop="ImageDrop" PreviewKeyDown="Window_PreviewKeyDown"
         Height="600" Width="940" MinHeight="280" MinWidth="590">
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/MediaSuite.UI;component/Controls.xaml"/>
-                <ResourceDictionary Source="Assets/ImageViewer.xaml"/>
             </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="ToolLine" TargetType="Path">
+                <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                <Setter Property="StrokeThickness" Value="1.5"/>
+                <Setter Property="StrokeStartLineCap" Value="Round"/>
+                <Setter Property="StrokeEndLineCap" Value="Round"/>
+                <Setter Property="StrokeLineJoin" Value="Round"/>
+                <Setter Property="Width" Value="18"/>
+                <Setter Property="Height" Value="18"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="HorizontalAlignment" Value="Center"/>
+            </Style>
+            <Style x:Key="NamedTool" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                <Setter Property="Padding" Value="8,0"/>
+                <Setter Property="ToolTipService.InitialShowDelay" Value="300"/>
+            </Style>
+            <Style x:Key="ToolCaption" TargetType="TextBlock">
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="Margin" Value="8,0,4,0"/>
+            </Style>
+            <Style x:Key="Shortcut" TargetType="Border">
+                <Setter Property="BorderBrush" Value="#40FFFFFF"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="CornerRadius" Value="4"/>
+                <Setter Property="Margin" Value="12,0,0,0"/>
+                <Setter Property="Padding" Value="4,2"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+            </Style>
         </ResourceDictionary>
     </Window.Resources>
     <Window.CommandBindings>
@@ -26,38 +52,56 @@
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <Border x:Name="TopBar" Panel.ZIndex="1" VerticalAlignment="Top" Background="{StaticResource Chrome}" Height="56" Padding="16,0" BorderBrush="{StaticResource Hairline}" BorderThickness="0,0,0,1"
+        <Border x:Name="TopBar" Panel.ZIndex="1" VerticalAlignment="Top" Background="{StaticResource Chrome}"
+                Height="56" Padding="20,0,16,0" BorderBrush="{StaticResource Hairline}" BorderThickness="0,0,0,1"
                 Visibility="{Binding IsChecked, ElementName=ShowHeader, Converter={StaticResource Visibility}}">
             <DockPanel>
-                <Button Command="ApplicationCommands.Open" Style="{StaticResource OpenFile}"/>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <TextBlock x:Name="Dimensions" VerticalAlignment="Center" HorizontalAlignment="Left"
-                       FontSize="12" Margin="0,0,12,0" Typography.NumeralAlignment="Tabular" Foreground="{StaticResource Secondary}"/>
+                <StackPanel x:Name="FileActions" Visibility="Collapsed" DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Command="ApplicationCommands.Open" Style="{StaticResource OpenFile}" Margin="0,0,8,0"/>
+                    <Button Style="{StaticResource Tool}" Command="ApplicationCommands.Undo" Content="&#xE7A7;"
+                            ToolTip="Undo (Ctrl+Z)" AutomationProperties.Name="Undo"/>
+                    <Button Style="{StaticResource Tool}" Command="ApplicationCommands.Redo" Content="&#xE7A6;"
+                            ToolTip="Redo (Ctrl+Y)" AutomationProperties.Name="Redo"/>
+                    <Border Style="{StaticResource Divider}"/>
                     <Button Style="{StaticResource Tool}" Command="ApplicationCommands.Paste" Content="&#xE77F;"
                             ToolTip="Paste (Ctrl+V)" AutomationProperties.Name="Paste"/>
                     <Button Style="{StaticResource Tool}" Command="ApplicationCommands.Copy" Content="&#xE8C8;"
                             ToolTip="Copy (Ctrl+C)" AutomationProperties.Name="Copy"/>
-                    <Button x:Name="InfoButton" Click="ToggleInfo" IsEnabled="False" Style="{StaticResource Tool}"
-                            Content="&#xE946;" ToolTip="Image information (I)" AutomationProperties.Name="Image information"/>
-                    <Border Style="{StaticResource Divider}"/>
+                    <Button x:Name="InfoButton" Click="ToggleInfo" IsEnabled="False" Content="&#xE946;"
+                            ToolTip="Image information (I)" AutomationProperties.Name="Image information">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource Tool}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Visibility, ElementName=InfoPanel}" Value="Visible">
+                                        <Setter Property="Background" Value="{StaticResource Raised}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource MediaAccent}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
                     <Button Command="ApplicationCommands.Save" ToolTip="Save as… (Ctrl+S)" AutomationProperties.Name="Save as"
-                            Background="{DynamicResource MediaAccent}" Foreground="#102434" Padding="16,0">
+                            Background="{DynamicResource MediaAccent}" Foreground="#102434" Padding="16,0" Margin="12,0,0,0">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74E;" FontSize="16" VerticalAlignment="Center"/>
-                            <TextBlock Text="Save as" Margin="8,0,0,0" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="Save as" Margin="8,0,0,0" FontWeight="SemiBold"/>
                         </StackPanel>
                     </Button>
                 </StackPanel>
-                <TextBlock x:Name="FileName" Text="ImageViewer" Margin="12,0" FontSize="14" FontWeight="SemiBold"
-                           ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
-                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                    <TextBlock x:Name="FileName" Text="ImageViewer" FontSize="14" FontWeight="SemiBold"
+                               ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="Dimensions" Style="{StaticResource Clock}" FontSize="12"
+                               TextTrimming="CharacterEllipsis" Visibility="{Binding Visibility, ElementName=FileActions}"/>
+                </StackPanel>
             </DockPanel>
         </Border>
-        <Grid x:Name="BottomBar" Height="56" Grid.Row="2" Panel.ZIndex="1" VerticalAlignment="Bottom" Background="{StaticResource Chrome}">
+        <Grid x:Name="BottomBar" Grid.Row="2" Panel.ZIndex="1" Height="56" VerticalAlignment="Bottom"
+              Background="{StaticResource Chrome}" Visibility="Collapsed" SizeChanged="BarSizeChanged">
             <Border BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0"/>
             <DockPanel Margin="12,0">
-                <ToggleButton x:Name="ShowHeader" HorizontalAlignment="Left" Padding="0" Width="36"
-                              IsChecked="True" ToolTip="Toggle top bar" AutomationProperties.Name="Show top bar">
+                <ToggleButton x:Name="ShowHeader" Padding="0" Width="36" IsChecked="True"
+                              ToolTip="Toggle top bar" AutomationProperties.Name="Show top bar">
                     <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
@@ -71,86 +115,106 @@
                         </TextBlock.Style>
                     </TextBlock>
                 </ToggleButton>
-                <StackPanel Orientation="Horizontal">
-                    <Button Style="{StaticResource Tool}" Command="ApplicationCommands.Undo" Content="&#xE7A7;"
-                            ToolTip="Undo (Ctrl+Z)" AutomationProperties.Name="Undo"/>
-                    <Button Style="{StaticResource Tool}" Command="ApplicationCommands.Redo" Content="&#xE7A6;"
-                            ToolTip="Redo (Ctrl+Y)" AutomationProperties.Name="Redo"/>
-                    <Border Style="{StaticResource Divider}"/>
-                </StackPanel>
+                <Border Style="{StaticResource Divider}"/>
                 <StackPanel Orientation="Horizontal" Visibility="{Binding Visibility, ElementName=ZoomControls}">
-                    <Button x:Name="CropButton" Click="StartCrop" IsEnabled="False" ToolTip="Crop image"
-                            Background="{StaticResource Raised}" Margin="0,0,4,0" Padding="12,0">
+                    <Button x:Name="CropButton" Style="{StaticResource NamedTool}" Click="StartCrop"
+                            IsEnabled="False" ToolTip="Crop image" AutomationProperties.Name="Crop">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7A8;" FontSize="16" VerticalAlignment="Center"/>
-                            <TextBlock Text="Crop" Margin="8,0,0,0" FontSize="13" FontWeight="SemiBold"/>
+                            <Path Style="{StaticResource ToolLine}" Data="M4 1 V14 H17 M1 4 H14 V17"/>
+                            <TextBlock x:Name="CropLabel" Text="Crop" Style="{StaticResource ToolCaption}"/>
                         </StackPanel>
                     </Button>
-                    <Button x:Name="Tools" Style="{StaticResource Tool}" Content="&#xE70F;" Click="OpenTools"
-                            ToolTip="Rotate, flip, resize or pick a color" AutomationProperties.Name="Edit image"
-                            IsEnabled="{Binding IsEnabled, ElementName=CropButton}">
-                        <Button.ContextMenu>
-                            <ContextMenu MinWidth="220">
-                                <ContextMenu.Resources>
-                                    <ResourceDictionary Source="/MediaSuite.UI;component/MediaMenu.xaml"/>
-                                </ContextMenu.Resources>
-                                <MenuItem Header="Rotate left" CommandParameter="Left" Click="TransformImage" Tag="&#xE7AD;" InputGestureText="L"/>
-                                <MenuItem Header="Rotate right" CommandParameter="Right" Click="TransformImage" Tag="&#xE7AD;" InputGestureText="R"/>
-                                <MenuItem Header="Flip horizontally" CommandParameter="Horizontal" Click="TransformImage" Tag="&#xE8AB;" InputGestureText="H"/>
-                                <MenuItem Header="Flip vertically" CommandParameter="Vertical" Click="TransformImage" Tag="&#xE8AB;" InputGestureText="V"/>
-                                <MenuItem Header="Resize…" Click="ResizeImage" Tag="&#xE744;"/>
-                                <MenuItem Header="Color picker" Click="TogglePicker" Tag="&#xEF3C;" InputGestureText="P"/>
-                            </ContextMenu>
-                        </Button.ContextMenu>
+                    <Button Click="ResizeImage" ToolTip="Resize image" Style="{StaticResource NamedTool}" AutomationProperties.Name="Resize">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource ToolLine}" Data="M9 2 H2 V16 H16 V9 M9 9 L16 2 M11 2 H16 V7"/>
+                            <TextBlock x:Name="ResizeLabel" Text="Resize" Style="{StaticResource ToolCaption}"/>
+                        </StackPanel>
+                    </Button>
+                    <Border Style="{StaticResource Divider}"/>
+                    <Button Style="{StaticResource Tool}" CommandParameter="Left" Click="TransformImage"
+                            ToolTip="Rotate left (L)" AutomationProperties.Name="Rotate left">
+                        <Path Style="{StaticResource ToolLine}" Data="M2 2 V7 H7 M2 7 A7 7 0 1 1 3 13"/>
+                    </Button>
+                    <Button Style="{StaticResource Tool}" CommandParameter="Right" Click="TransformImage"
+                            ToolTip="Rotate right (R)" AutomationProperties.Name="Rotate right">
+                        <Path Style="{StaticResource ToolLine}" Data="M16 2 V7 H11 M16 7 A7 7 0 1 0 15 13"/>
+                    </Button>
+                    <Button Style="{StaticResource Tool}" CommandParameter="Horizontal" Click="TransformImage"
+                            ToolTip="Flip horizontally (H)" AutomationProperties.Name="Flip horizontally">
+                        <Path Style="{StaticResource ToolLine}" Data="M9 1 V17 M1 15 L6 3 V15 Z M17 15 L12 3 V15 Z"/>
+                    </Button>
+                    <Button Style="{StaticResource Tool}" CommandParameter="Vertical" Click="TransformImage"
+                            ToolTip="Flip vertically (V)" AutomationProperties.Name="Flip vertically">
+                        <Path Style="{StaticResource ToolLine}" Data="M1 9 H17 M3 1 L15 6 H3 Z M3 17 L15 12 H3 Z"/>
+                    </Button>
+                    <Border Style="{StaticResource Divider}"/>
+                    <Button Click="TogglePicker" ToolTip="Color picker (P)" AutomationProperties.Name="Color picker">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource NamedTool}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Visibility, ElementName=ColorPanel}" Value="Visible">
+                                        <Setter Property="Background" Value="{StaticResource Raised}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource MediaAccent}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource ToolLine}" Data="M7 4 L14 11 M9 6 L13 2 A2.1 2.1 0 0 1 16 5 L12 9 M8 5 L2 11 V13 L1 17 L5 16 H7 L13 10"/>
+                            <TextBlock x:Name="PickLabel" Text="Pick color" Style="{StaticResource ToolCaption}"/>
+                        </StackPanel>
                     </Button>
                 </StackPanel>
                 <Grid>
-                    <DockPanel x:Name="ZoomControls" Width="408" HorizontalAlignment="Right"
+                    <DockPanel x:Name="ZoomControls" Width="344" HorizontalAlignment="Right"
                                MaxWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Grid}}" IsEnabled="False">
                         <Button Click="Fit_Click" ToolTip="Fit to window" Style="{StaticResource Tool}"
                                 AutomationProperties.Name="Fit to window" Content="&#xE9A6;"/>
-                        <Button Click="ActualSize_Click" ToolTip="Actual size (100%)" Content="1:1" FontWeight="SemiBold"/>
-                        <Border Style="{StaticResource Divider}"/>
                         <RepeatButton Style="{StaticResource {x:Type ButtonBase}}" Delay="260" Interval="85"
-                                      Click="ZoomOut_Click" ToolTip="Zoom out" Content="−" FontSize="18"/>
-                        <Border DockPanel.Dock="Right" Width="52">
-                            <TextBlock x:Name="ZoomLabel" Text="100%" VerticalAlignment="Center" TextAlignment="Center"
-                                       Foreground="{DynamicResource MediaAccent}" FontWeight="SemiBold" FontSize="12"/>
-                        </Border>
-
+                                      Padding="0" Click="ZoomOut_Click" ToolTip="Zoom out" Content="−" FontSize="18"/>
+                        <Button DockPanel.Dock="Right" Width="56" Padding="0" Click="ActualSize_Click" Background="{StaticResource Raised}"
+                                ToolTip="Actual size (100%)" AutomationProperties.Name="Actual size (100%)">
+                            <TextBlock x:Name="ZoomLabel" Style="{StaticResource Clock}" Text="100%" Foreground="{DynamicResource MediaAccent}"/>
+                        </Button>
                         <RepeatButton Style="{StaticResource {x:Type ButtonBase}}" Delay="260" Interval="85"
-                                      DockPanel.Dock="Right" Click="ZoomIn_Click" ToolTip="Zoom in" Content="+" FontSize="18"/>
-                        <Slider x:Name="ZoomSlider" MinWidth="40" Margin="4,0" VerticalAlignment="Center"
+                                      DockPanel.Dock="Right" Padding="0" Click="ZoomIn_Click" ToolTip="Zoom in" Content="+" FontSize="18"/>
+                        <Slider x:Name="ZoomSlider" MinWidth="36" Margin="4,0" VerticalAlignment="Center"
                                 Template="{StaticResource MediaTrack}" Minimum="1" Maximum="800" Value="100"
                                 IsMoveToPointEnabled="True" AutomationProperties.Name="Zoom" ValueChanged="ZoomSlider_ValueChanged"/>
                     </DockPanel>
+                    <DockPanel x:Name="CropControls" Visibility="Collapsed" Margin="8,0,4,0">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Content="Cancel" Click="CancelCrop" ToolTip="Cancel (Esc)"/>
+                            <Button Click="ApplyCrop" ToolTip="Apply crop (Enter)" FontWeight="SemiBold" Content="Apply crop"
+                                    Margin="8,0,0,0" Background="{DynamicResource MediaAccent}" Foreground="#102434"/>
+                        </StackPanel>
+                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7A8;" FontSize="16" Foreground="{DynamicResource MediaAccent}"
+                                   VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        <TextBlock Text="Crop" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="13" Margin="0,0,16,0"/>
+                        <TextBlock x:Name="CropSize" Style="{StaticResource Clock}" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
                 </Grid>
             </DockPanel>
-            <StackPanel x:Name="CropControls" Visibility="Collapsed" Orientation="Horizontal"
-                        HorizontalAlignment="Right" Margin="0,0,16,0" VerticalAlignment="Center">
-                <TextBlock x:Name="CropSize" Foreground="{DynamicResource MediaAccent}" VerticalAlignment="Center" Margin="0,0,20,0"/>
-                <Button Content="Cancel" Click="CancelCrop" ToolTip="Cancel (Esc)"/>
-                <Button Content="Apply crop" Click="ApplyCrop" ToolTip="Apply crop (Enter)"
-                        Margin="8,0,0,0" Background="{DynamicResource MediaAccent}" Foreground="#102434"/>
-            </StackPanel>
         </Grid>
         <DockPanel Grid.Row="1">
-            <Border x:Name="InfoPanel" DockPanel.Dock="Right" Width="256" Background="{StaticResource Chrome}"
-                    Visibility="Collapsed" Padding="16,12">
+            <Border x:Name="InfoPanel" DockPanel.Dock="Right" Width="272" Background="{StaticResource Chrome}"
+                    Visibility="Collapsed" BorderBrush="{StaticResource Hairline}" BorderThickness="1,0,0,0">
                 <DockPanel>
-                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-                        <Button DockPanel.Dock="Right" Content="×" FontSize="18" Click="ToggleInfo" ToolTip="Close"/>
+                    <DockPanel DockPanel.Dock="Top" Margin="20,12,12,12">
+                        <Button DockPanel.Dock="Right" Content="&#xE711;" Style="{StaticResource Tool}" Click="ToggleInfo"
+                                ToolTip="Close (I)" AutomationProperties.Name="Close image information"/>
                         <TextBlock Text="Image information" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     </DockPanel>
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <Border DockPanel.Dock="Top" Background="{StaticResource Hairline}" Height="1"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="20,16,8,0">
                         <ScrollViewer.Resources>
                             <Style TargetType="ScrollBar" BasedOn="{StaticResource SlimScroll}"/>
                         </ScrollViewer.Resources>
-                        <ItemsControl x:Name="InfoRows">
+                        <ItemsControl x:Name="InfoRows" Typography.NumeralAlignment="Tabular">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Margin="0,0,8,16">
-                                        <TextBlock Text="{Binding Key}" Foreground="{StaticResource Secondary}" Margin="0,0,0,4"/>
+                                        <TextBlock Text="{Binding Key}" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,0,0,4"/>
                                         <TextBlock Text="{Binding Value}" Foreground="#F3F4F7" TextWrapping="Wrap" FontSize="13"/>
                                     </StackPanel>
                                 </DataTemplate>
@@ -161,7 +225,7 @@
             </Border>
             <Grid>
                 <Grid.ContextMenu>
-                    <ContextMenu Opened="ImageMenuOpened" MinWidth="226" Foreground="#F3F4F7">
+                    <ContextMenu x:Name="ImageMenu" Opened="ImageMenuOpened" MenuItem.Click="ImageMenuClick" MinWidth="226" Foreground="#F3F4F7">
                         <ContextMenu.Resources>
                             <ResourceDictionary Source="/MediaSuite.UI;component/MediaMenu.xaml"/>
                         </ContextMenu.Resources>
@@ -182,6 +246,7 @@
                         <MenuItem Header="Undo" Command="ApplicationCommands.Undo" Tag="&#xE7A7;" InputGestureText="Ctrl+Z"/>
                         <MenuItem Header="Redo" Command="ApplicationCommands.Redo" Tag="&#xE7A6;" InputGestureText="Ctrl+Y"/>
                         <Separator/>
+                        <MenuItem x:Name="SlideMenu" Header="Start slideshow" Tag="&#xE768;" Click="ToggleSlideshow" InputGestureText="F5"/>
                         <MenuItem x:Name="RenameMenu" Header="Rename…" Click="RenameImage" Tag="&#xE8AC;" InputGestureText="F2"/>
                         <MenuItem x:Name="InfoMenu" Header="Image information" Click="ToggleInfo" Tag="&#xE946;" InputGestureText="I"/>
                     </ContextMenu>
@@ -193,6 +258,13 @@
                         LostMouseCapture="Viewport_LostMouseCapture">
                     <Image x:Name="MainImage" Stretch="Fill" IsHitTestVisible="False"/>
                 </Canvas>
+                <Grid x:Name="BeforeView" IsHitTestVisible="False" Background="#111214" Visibility="Collapsed">
+                    <Image x:Name="BeforeImage" Stretch="Uniform"/>
+                    <Border Background="#DF191A1E" HorizontalAlignment="Center" VerticalAlignment="Top"
+                            Margin="12" CornerRadius="5" Padding="12,6">
+                        <TextBlock Text="Original" FontWeight="SemiBold"/>
+                    </Border>
+                </Grid>
                 <Grid x:Name="Navigation" Visibility="Collapsed" Margin="12,0">
                     <Button x:Name="PreviousArrow" Style="{StaticResource EdgeArrow}" Visibility="Collapsed"
                             HorizontalAlignment="Left" Click="PreviousImage" Content="&#xE76B;"
@@ -202,15 +274,15 @@
                             ToolTip="Next image (→)" AutomationProperties.Name="Next image"/>
                 </Grid>
                 <Border x:Name="ColorPanel" Visibility="Collapsed" IsHitTestVisible="False"
-                        VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,56"
-                        Background="#EE1B1E24" BorderBrush="#485160" BorderThickness="1" CornerRadius="9" Padding="12,8">
-                    <StackPanel Orientation="Horizontal">
-                        <Border x:Name="Swatch" Width="24" Height="24" CornerRadius="4" BorderBrush="{DynamicResource MediaAccent}" BorderThickness="1"/>
-                        <TextBlock x:Name="ColorText" Margin="10,0,0,0" FontSize="13" VerticalAlignment="Center"/>
-                    </StackPanel>
+                        VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,12"
+                        Background="#F0191A1E" BorderBrush="#44FFFFFF" BorderThickness="1" CornerRadius="8" Padding="12,8">
+                    <DockPanel>
+                        <Border x:Name="Swatch" Width="24" Height="24" CornerRadius="4" BorderBrush="#60FFFFFF" BorderThickness="1"/>
+                        <TextBlock x:Name="ColorText" Margin="12,0,0,0" Style="{StaticResource Clock}" Foreground="#F3F4F7" TextWrapping="Wrap"/>
+                    </DockPanel>
                 </Border>
                 <Canvas x:Name="CropOverlay" Visibility="Collapsed" Background="Transparent" ClipToBounds="True">
-                    <Path Fill="#A0000000" IsHitTestVisible="False">
+                    <Path Fill="#9C080A0F" IsHitTestVisible="False">
                         <Path.Data>
                             <GeometryGroup FillRule="EvenOdd">
                                 <RectangleGeometry x:Name="ImageBounds"/>
@@ -221,11 +293,12 @@
                     <Grid x:Name="Selection" Background="Transparent" Cursor="SizeAll"
                           MouseLeftButtonDown="Selection_MouseDown" MouseMove="Selection_MouseMove"
                           MouseLeftButtonUp="Selection_MouseUp">
-                        <Border BorderBrush="White" BorderThickness="1.5"/>
+                        <Border BorderBrush="#80000000" BorderThickness="1" Margin="-1" IsHitTestVisible="False"/>
+                        <Border BorderBrush="White" BorderThickness="1" IsHitTestVisible="False"/>
                         <UniformGrid Rows="3" Columns="3" IsHitTestVisible="False">
                             <UniformGrid.Resources>
                                 <Style TargetType="Border">
-                                    <Setter Property="BorderBrush" Value="#66FFFFFF"/>
+                                    <Setter Property="BorderBrush" Value="#78FFFFFF"/>
                                     <Setter Property="BorderThickness" Value="0.5"/>
                                 </Style>
                             </UniformGrid.Resources>
@@ -233,29 +306,59 @@
                         </UniformGrid>
                     </Grid>
                 </Canvas>
-                <Button x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center"
-                        Height="Auto" Padding="32,20" Command="ApplicationCommands.Open">
-                    <StackPanel>
-                        <Image Source="{StaticResource ImageViewerMark}" Width="80" Height="80" HorizontalAlignment="Center"/>
-                        <TextBlock Text="Open or drop an image" HorizontalAlignment="Center" FontSize="20" Margin="0,16,0,4"/>
-                        <TextBlock Text="Open (Ctrl+O)  ·  Paste (Ctrl+V)" HorizontalAlignment="Center" Foreground="{StaticResource Secondary}"/>
+                <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Button Command="ApplicationCommands.Open" Height="Auto" Padding="8,4" AutomationProperties.Name="Open image">
+                        <StackPanel>
+                            <Viewbox Height="68" Stretch="Uniform">
+                                <Canvas Width="116" Height="84" HorizontalAlignment="Center" IsHitTestVisible="False">
+                                    <Rectangle Canvas.Left="10" Canvas.Top="10" Width="96" Height="64" RadiusX="4" RadiusY="4"
+                                               Fill="{StaticResource Raised}"/>
+                                    <Ellipse Canvas.Left="28" Canvas.Top="22" Width="16" Height="16" Fill="{DynamicResource MediaAccent}"/>
+                                    <Path Fill="#52799A" Data="M10 60 L36 42 L54 54 L72 32 L106 60 V70 Q106 74 102 74 H14 Q10 74 10 70 Z"/>
+                                    <Path Fill="#85BFE6" Data="M10 70 L36 54 L50 62 L78 40 L106 60 V70 Q106 74 102 74 H14 Q10 74 10 70 Z"/>
+                                    <Path Stroke="{DynamicResource MediaAccent}" StrokeThickness="2" StrokeLineJoin="Round"
+                                          Data="M1 17 V1 H17 M99 1 H115 V17 M115 67 V83 H99 M17 83 H1 V67"/>
+                                </Canvas>
+                            </Viewbox>
+                            <TextBlock Text="Drop an image here" FontSize="20" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+                        </StackPanel>
+                    </Button>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0">
+                        <Button Command="ApplicationCommands.Open" Background="{DynamicResource MediaAccent}" Foreground="#102434"
+                                ToolTip="Open image (Ctrl+O)" AutomationProperties.Name="Open image">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Open image" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                <Border Style="{StaticResource Shortcut}" BorderBrush="#40000000">
+                                    <TextBlock Text="Ctrl+O" FontSize="11"/>
+                                </Border>
+                            </StackPanel>
+                        </Button>
+                        <Button Command="ApplicationCommands.Paste" Background="{StaticResource Raised}" Margin="8,0,0,0"
+                                ToolTip="Paste image (Ctrl+V)" AutomationProperties.Name="Paste image">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Paste" VerticalAlignment="Center"/>
+                                <Border Style="{StaticResource Shortcut}">
+                                    <TextBlock Text="Ctrl+V" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                </Border>
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
-                </Button>
+                </StackPanel>
             </Grid>
         </DockPanel>
         <Border x:Name="DownloadStatus" Grid.Row="1" Panel.ZIndex="2" Visibility="Collapsed"
-                HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,18"
-                Background="#ED222933" Padding="16,8" CornerRadius="8" IsHitTestVisible="False">
+                HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,16"
+                Background="#ED191A1E" Padding="16,8" CornerRadius="8" IsHitTestVisible="False">
             <TextBlock Text="Loading web image…" Foreground="{DynamicResource MediaAccent}"/>
         </Border>
         <Grid x:Name="DropOverlay" Grid.RowSpan="3" Panel.ZIndex="2" Visibility="Collapsed"
-              Background="#C0101721" IsHitTestVisible="False">
-            <Rectangle Margin="16" RadiusX="14" RadiusY="14" Stroke="{DynamicResource MediaAccent}" StrokeThickness="2"
-                       StrokeDashArray="5,4" Fill="#152D89DD"/>
+              Background="#E0111214" IsHitTestVisible="False">
+            <Rectangle Margin="16" RadiusX="12" RadiusY="12" Stroke="{DynamicResource MediaAccent}" StrokeThickness="2"
+                       StrokeDashArray="4,4"/>
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                 <TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" FontSize="40"
                            Foreground="{DynamicResource MediaAccent}" HorizontalAlignment="Center"/>
-                <TextBlock Text="Drop to open" FontWeight="SemiBold" FontSize="22" Margin="0,14,0,0"/>
+                <TextBlock Text="Drop to open" FontWeight="SemiBold" FontSize="20" Margin="0,16,0,0"/>
             </StackPanel>
         </Grid>
     </Grid>

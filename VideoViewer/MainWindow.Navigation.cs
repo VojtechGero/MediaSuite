@@ -46,8 +46,8 @@ public partial class MainWindow
 
     private void UpdateVideoName(string path)
     {
-        string prefix = _videos.Length > 1 ? $"{_videoIndex + 1} / {_videos.Length}   " : "";
-        FileName.Text = prefix + Path.GetFileName(path);
+        FileName.Text = Path.GetFileName(path);
+        UpdateSummary();
         if (_pip)
             Title = FileName.Text;
     }
@@ -113,10 +113,10 @@ public partial class MainWindow
         using (var context = visual.RenderOpen())
         {
             var bounds = new Rect(0, 0, width, height);
-            if (VisualTreeHelper.GetDrawing(Player)?.Children is [VideoDrawing { Player: { } media }])
+            if (VisualTreeHelper.GetDrawing(Player.Native)?.Children is [VideoDrawing { Player: { } media }])
                 context.DrawVideo(media, bounds);
             else
-                context.DrawRectangle(new VisualBrush(Player) { Stretch = Stretch.Fill }, null, bounds);
+                context.DrawRectangle(new VisualBrush(Player.Native) { Stretch = Stretch.Fill }, null, bounds);
         }
 
         var frame = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
@@ -125,13 +125,13 @@ public partial class MainWindow
         return frame;
     }
 
-    private void CopyFrame(object sender, RoutedEventArgs e)
+    private async void CopyFrame(object sender, RoutedEventArgs e)
     {
         if (!CanCopyFrame)
             return;
         try
         {
-            var frame = CaptureFrame();
+            var frame = Player.IsWebM ? await Player.CaptureWebMFrame() : CaptureFrame();
             var data = new DataObject();
             data.SetImage(frame);
             var encoder = new PngBitmapEncoder();
@@ -141,8 +141,11 @@ public partial class MainWindow
             png.Position = 0;
             data.SetData("PNG", png);
             Clipboard.SetDataObject(data, true);
+            PlaySymbol.Text = "\uE73E";
+            PlayOverlay.BeginAnimation(OpacityProperty, (System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames)Resources["TransientFeedback"]);
         }
-        catch (Exception ex) when (ex is ExternalException or IOException or InvalidOperationException or NotSupportedException)
+        catch (OperationCanceledException) { }
+        catch (Exception ex) when (ex is TimeoutException or ExternalException or IOException or InvalidOperationException or NotSupportedException)
         {
             MessageBox.Show(this, ex.Message, "Cannot copy frame", MessageBoxButton.OK, MessageBoxImage.Warning);
         }

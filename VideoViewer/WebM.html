@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:">
+<style>
+    html, body, video { margin: 0; width: 100%; height: 100%; background: #0c0d0f; overflow: hidden }
+    video { display: block; object-fit: contain }
+</style>
+<video playsinline disablepictureinpicture></video>
+<script>
+"use strict";
+const video = document.querySelector("video");
+const host = window.chrome.webview;
+const send = (type, fields = {}) => host.postMessage({type, ...fields});
+let preview, previewId, url, revision = 0, pendingCopy, hasAudio = false;
+
+function frame(source, thumbnail) {
+    const canvas = document.createElement("canvas");
+    const scale = thumbnail ? Math.min(192 / source.videoWidth, 108 / source.videoHeight) : 1;
+    canvas.width = Math.max(1, Math.round(source.videoWidth * scale));
+    canvas.height = Math.max(1, Math.round(source.videoHeight * scale));
+    canvas.getContext("2d").drawImage(source, 0, 0, canvas.width, canvas.height);
+    return thumbnail ? canvas.toDataURL("image/jpeg", .85) : canvas.toDataURL("image/png");
+}
+
+function copy(id) {
+    pendingCopy = video.seeking ? id : null;
+    if (!pendingCopy) {
+        try { send("frame", {id, data: frame(video, false)}); }
+        catch { send("frame", {id, data: ""}); }
+    }
+}
+
+function showPreview(time, id) {
+    if (!preview) {
+        const thumb = document.createElement("video");
+        thumb.muted = true;
+        thumb.onseeked = () => {
+            if (thumb !== preview || thumb.seeking) return;
+            try { send("preview", {id: previewId, data: frame(thumb, true)}); }
+            catch { send("noPreview"); }
+        };
+        thumb.onerror = () => { if (thumb === preview) send("noPreview"); };
+        thumb.src = url;
+        preview = thumb;
+    }
+    previewId = id;
+    if (preview.readyState) preview.currentTime = time;
+    else preview.onloadedmetadata = () => { if (preview) preview.currentTime = time; };
+}
+
+function reportTime() {
+    if (!hasAudio && video.webkitAudioDecodedByteCount > 0) {
+        hasAudio = true;
+        send("audio");
+    }
+    if (!video.seeking) send("time", {revision, position: video.currentTime});
+}
+video.ontimeupdate = reportTime;
+video.onpause = reportTime;
+video.onseeked = () => {
+    reportTime();
+    if (pendingCopy) copy(pendingCopy);
+};
+video.onended = () => send("ended", {revision});
+video.onerror = () => send("error", {message: video.error.message || "Unsupported WebM stream"});
+video.ondurationchange = () => {
+    if (Number.isFinite(video.duration)) send("duration", {seconds: video.duration});
+};
+video.onloadeddata = () => {
+    if (!video.videoWidth) return send("error", {message: "This file has no video track."});
+    hasAudio = Boolean(video.audioTracks?.length || video.webkitAudioDecodedByteCount);
+    send("opened", {
+        width: video.videoWidth, height: video.videoHeight,
+        seconds: Number.isFinite(video.duration) ? video.duration : 0,
+        audio: hasAudio
+    });
+};
+
+// When Windows Shell has no frame rate, estimate it from successive presentation timestamps.
+let previous, intervals = [];
+function sampleFrame(_, info) {
+    const delta = previous ? (info.mediaTime - previous.mediaTime) /
+        (info.presentedFrames - previous.presentedFrames) : 0;
+    previous = info;
+    if (delta > .004 && delta < .25) intervals.push(delta);
+    if (intervals.length === 12) {
+        intervals.sort((a, b) => a - b);
+        const middle = intervals.slice(2, 10);
+        if (middle.at(-1) - middle[0] < .003)
+            send("fps", {fps: 8 / middle.reduce((a, b) => a + b)});
+    } else video.requestVideoFrameCallback(sampleFrame);
+}
+video.requestVideoFrameCallback(sampleFrame);
+video.onseeking = () => { previous = null; };
+
+host.addEventListener("message", async event => {
+    const m = event.data;
+    try {
+        switch (m.type) {
+            case "open": {
+                const file = await event.additionalObjects[0].getFile();
+                url = URL.createObjectURL(file);
+                video.src = url;
+                break;
+            }
+            case "state":
+                video.volume = m.volume;
+                video.muted = m.muted;
+                video.playbackRate = m.speed;
+                if (m.position != null) {
+                    revision = m.revision;
+                    video.currentTime = m.position;
+                }
+                if (m.play && video.paused) await video.play();
+                else if (!m.play && !video.paused) video.pause();
+                break;
+            case "preview": showPreview(m.time, m.id); break;
+            case "closePreview":
+                if (preview) {
+                    preview.removeAttribute("src");
+                    preview.load();
+                    preview = null;
+                }
+                break;
+            case "copy": copy(m.id); break;
+        }
+    } catch (error) {
+        if (error.name !== "AbortError") send("error", {message: error.message});
+    }
+});
+send("ready");
+</script>
+</html>

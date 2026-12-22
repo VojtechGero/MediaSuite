@@ -25,6 +25,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         WindowTheme.Apply(this);
         CreateCropHandles();
+        InitializeViewing();
         Loaded += OpenStartupImage;
         _zoomTimer.Tick += AnimateZoom;
         Closed += (_, _) => { _zoomTimer.Stop(); _download?.Cancel(); _pendingNavigation = null; };
@@ -113,10 +114,11 @@ public partial class MainWindow : Window
         return true;
     }
 
-    private void ShowImage(BitmapSource image, string name)
+    private void ShowImage(BitmapSource image)
     {
         _pendingNavigation = null;
         _download?.Cancel();
+        HideOriginal();
         StopPicking();
         Viewport.ReleaseMouseCapture();
         EndCrop();
@@ -125,10 +127,19 @@ public partial class MainWindow : Window
         InfoButton.IsEnabled = CropButton.IsEnabled = ZoomControls.IsEnabled = true;
         RefreshInfo();
         EmptyState.Visibility = Visibility.Collapsed;
-        FileName.Text = name;
-        Dimensions.Text = $"{_image.PixelWidth} × {_image.PixelHeight} px";
+        FileActions.Visibility = Visibility.Visible;
+        if (!_fullscreen)
+            BottomBar.Visibility = Visibility.Visible;
+        UpdateFileLabel();
         FitImage();
         CommandManager.InvalidateRequerySuggested();
+    }
+
+    private void BarSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        // Keep every tool and a usable zoom slider at the minimum window width.
+        CropLabel.Visibility = ResizeLabel.Visibility = PickLabel.Visibility =
+            e.NewSize.Width >= 800 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void Fit_Click(object sender, RoutedEventArgs e) => FitImage(animate: true);

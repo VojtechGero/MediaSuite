@@ -43,7 +43,7 @@ public partial class MainWindow
             {
                 _files = _files.Append(target).Order(StringComparer.CurrentCultureIgnoreCase).ToArray();
                 _index = Array.IndexOf(_files, path);
-                FileName.Text = ImageName();
+                UpdateFileLabel();
                 if (CropOverlay.Visibility != Visibility.Visible)
                     Navigation.Visibility = Visibility.Visible;
             }

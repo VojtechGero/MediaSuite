@@ -37,15 +37,45 @@ public partial class MainWindow
                                        x > 0 ? -8 : x == 0 ? 8 : 0, y > 0 ? -8 : y == 0 ? 8 : 0),
                 Cursor = x == 0 ? Cursors.SizeNS : y == 0 ? Cursors.SizeWE :
                     x == y ? Cursors.SizeNWSE : Cursors.SizeNESW,
-                Child = new Border
-                {
-                    IsHitTestVisible = false, Background = Brushes.White,
-                    BorderBrush = Brushes.DimGray, BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(2),
-                    Width = x == 0 ? 22 : 9, Height = y == 0 ? 22 : 9
-                }
+                Child = CreateGrip(x, y)
             });
         }
+    }
+
+    private static FrameworkElement CreateGrip(int x, int y)
+    {
+        if (x == 0 || y == 0)
+            return new Border
+            {
+                IsHitTestVisible = false,
+                Background = Brushes.White,
+                BorderBrush = Brushes.Black,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(3),
+                Width = x == 0 ? 28 : 6,
+                Height = y == 0 ? 28 : 6
+            };
+
+        // Line up the bend of the corner grip with the actual pixel boundary.
+        var grip = new Canvas
+        {
+            IsHitTestVisible = false,
+            RenderTransformOrigin = new Point(0.5, 0.5),
+            RenderTransform = new ScaleTransform(-x, -y)
+        };
+        var corner = Geometry.Parse("M8 20 V8 H20");
+        corner.Freeze();
+        foreach (var (color, thickness) in new[] { (Brushes.Black, 5), (Brushes.White, 3) })
+            grip.Children.Add(new System.Windows.Shapes.Path
+            {
+                Data = corner,
+                Stroke = color,
+                StrokeThickness = thickness,
+                StrokeLineJoin = PenLineJoin.Round,
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round
+            });
+        return grip;
     }
 
     private void StartCrop(object sender, RoutedEventArgs e)
@@ -148,6 +178,11 @@ public partial class MainWindow
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (HandleViewingKey(e))
+        {
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.Escape && _picker != null)
         {
             StopPicking();

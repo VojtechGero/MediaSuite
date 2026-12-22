@@ -18,8 +18,11 @@ namespace AudioPlayer;
 
 public partial class MainWindow : Window
 {
-    sealed record Track(int Number, string Path)
+    sealed class Track(int number, string path)
     {
+        public int Number { get; } = number;
+        public string Path { get; } = path;
+        public string? DurationText { get; set; }
         public string Extension => System.IO.Path.GetExtension(Path).TrimStart('.').ToUpperInvariant();
         public string Name => System.IO.Path.GetFileNameWithoutExtension(Path);
     }
@@ -28,6 +31,7 @@ public partial class MainWindow : Window
 
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(100) };
     readonly List<int> order = [];
+    readonly SemaphoreSlim durationReads = new(2);
     Player? player;
     MediaSource? source;
     CancellationTokenSource? loading;
@@ -35,6 +39,7 @@ public partial class MainWindow : Window
     bool shuffle;
     Loop repeat;
     double lastVolume = .55;
+    double playbackRate = 1;
     Rect normalBounds;
     WindowState normalState;
 
@@ -42,8 +47,16 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         WindowTheme.Apply(this);
+        visualTimer.Tick += (_, _) => RenderVisual();
+        StateChanged += (_, _) => UpdateVisualState();
+        Volume.Value = PlaybackVolume.Load("AudioPlayer", Volume.Value);
         Loaded += (_, _) => OpenFiles(Environment.GetCommandLineArgs().Skip(1).ToArray());
-        Closed += (_, _) => { request++; ReleaseTrack(); };
+        Closed += (_, _) =>
+        {
+            request++;
+            ReleaseTrack();
+            PlaybackVolume.Save("AudioPlayer", Volume.Value);
+        };
         Wave.Seek += fraction => SeekTo(fraction * Length);
         timer.Tick += (_, _) => UpdateTime();
     }
@@ -117,8 +130,40 @@ public partial class MainWindow : Window
         }
     }
 
+    // Only read durations on demand for visible, recycled rows. The shell can be slow on remote drives.
+    void DurationLoaded(object sender, RoutedEventArgs e) => LoadDuration((TextBlock)sender);
+    void DurationChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (sender is TextBlock { IsLoaded: true } label) LoadDuration(label);
+    }
+
+    async void LoadDuration(TextBlock label)
+    {
+        if (label.DataContext is not Track track) return;
+        label.Text = track.DurationText ?? track.Extension;
+        if (track.DurationText != null) return;
+        await Task.Delay(150);
+        if (!label.IsLoaded || !ReferenceEquals(label.DataContext, track)) return;
+        await durationReads.WaitAsync();
+        try
+        {
+            if (!label.IsLoaded || !ReferenceEquals(label.DataContext, track)) return;
+            var file = await StorageFile.GetFileFromPathAsync(track.Path);
+            var properties = await file.Properties.GetMusicPropertiesAsync();
+            if (properties.Duration > TimeSpan.Zero)
+                track.DurationText = Clock(properties.Duration.TotalSeconds);
+            if (ReferenceEquals(label.DataContext, track) && track.DurationText != null)
+                label.Text = track.DurationText;
+        }
+        catch (Exception) { /* Keep the format if the shell cannot read a duration. */ }
+        finally { durationReads.Release(); }
+    }
+
     void ReleaseTrack()
     {
+        VisualButton.IsEnabled = false;
+        StopAnalysis();
+        Probe.Visibility = Visibility.Collapsed;
         timer.Stop();
         loading?.Cancel();
         loading?.Dispose();
@@ -142,8 +187,10 @@ public partial class MainWindow : Window
         Queue.ScrollIntoView(track);
         ReleaseTrack();
         Status.Visibility = Visibility.Collapsed;
-        Art.ImageSource = null;
-        Header.Text = TrackName.Text = track.Name;
+        Cover.Image = null;
+        Header.Text = Path.GetFileName(track.Path);
+        TrackName.Text = track.Name;
+        IndexLabel.Text = $"Track {track.Number} of {Queue.Items.Count}";
         Title = track.Name + " — AudioPlayer";
         Artist.Text = Album.Text = "";
         Format.Text = track.Extension;
@@ -154,6 +201,10 @@ public partial class MainWindow : Window
         {
             loading = new();
             var current = player = new Player { Volume = Volume.Value };
+            current.MediaOpened += (_, _) => Dispatcher.InvokeAsync(() =>
+            {
+                if (current == player) ApplyRate();
+            });
             current.MediaEnded += (_, _) => Dispatcher.InvokeAsync(() =>
             {
                 if (current == player) Advance(1, true);
@@ -177,6 +228,8 @@ public partial class MainWindow : Window
             source = MediaSource.CreateFromUri(new Uri(track.Path));
             current.Source = source;
             current.Play();
+            VisualButton.IsEnabled = true;
+            UpdateVisualState();
             timer.Start();
             _ = ReadTags(track.Path, loading.Token);
             _ = Analyze(track.Path, loading.Token);
@@ -194,6 +247,8 @@ public partial class MainWindow : Window
     void Failed()
     {
         ReleaseTrack();
+        visualEnabled = false;
+        UpdateVisualState();
         Play.Content = "\uE768";
         Error("Could not play this file. Check the file and installed Windows codecs.");
     }
@@ -208,8 +263,7 @@ public partial class MainWindow : Window
             if (!string.IsNullOrWhiteSpace(tags.Title)) TrackName.Text = tags.Title;
             Artist.Text = tags.Artist;
             Album.Text = tags.Album;
-            Header.Text = string.IsNullOrEmpty(tags.Artist) ? TrackName.Text : $"{tags.Artist} — {TrackName.Text}";
-            if (tags.Bitrate > 0) Format.Text += $"   {tags.Bitrate / 1000} kbps";
+            if (tags.Bitrate > 0) Format.Text += $"   ·   {tags.Bitrate / 1000} kbps";
             using var thumb = await file.GetThumbnailAsync(ThumbnailMode.MusicView, 512);
             if (token.IsCancellationRequested || thumb?.Type != ThumbnailType.Image) return;
             using var stream = thumb.AsStreamForRead();
@@ -220,7 +274,7 @@ public partial class MainWindow : Window
             image.StreamSource = stream;
             image.EndInit();
             image.Freeze();
-            Art.ImageSource = image;
+            Cover.Image = image;
         }
         catch (Exception) { /* Tags and artwork are optional. */ }
     }
@@ -249,6 +303,18 @@ public partial class MainWindow : Window
         Play.Content = playing ? "\uE769" : "\uE768";
         Play.ToolTip = playing ? "Pause (Space)" : "Play (Space)";
     }
+
+    void PreviewSeek(object sender, MouseEventArgs e)
+    {
+        double length = Length;
+        if (length <= 0 || Wave.ActualWidth <= 0 || !Wave.IsMouseOver) return;
+        double x = Math.Clamp(e.GetPosition(Wave).X, 0, Wave.ActualWidth);
+        ProbeTime.Text = Clock(length * x / Wave.ActualWidth);
+        ProbePosition.X = x - Probe.Width / 2;
+        Probe.Visibility = Visibility.Visible;
+    }
+
+    void HideSeekTime(object sender, MouseEventArgs e) => Probe.Visibility = Visibility.Collapsed;
 
     void SeekTo(double seconds)
     {
@@ -297,6 +363,45 @@ public partial class MainWindow : Window
     void Previous(object sender, RoutedEventArgs e) => Advance(-1);
     void Next(object sender, RoutedEventArgs e) => Advance(1);
 
+    void ShufflePlay(object sender, RoutedEventArgs e)
+    {
+        int count = Queue.Items.Count;
+        if (count == 0) return;
+        if (repeat == Loop.One) ToggleRepeat(sender, e);
+        if (!shuffle) ToggleShuffle(sender, e);
+        if (count == 1) PlayTrack((Track)Queue.Items[0]);
+        else Queue.SelectedIndex = (Queue.SelectedIndex + Random.Shared.Next(1, count)) % count;
+        ResetOrder();
+    }
+
+    void ShowRateMenu(object sender, RoutedEventArgs e)
+    {
+        var menu = Speed.ContextMenu!;
+        menu.PlacementTarget = Speed;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Top;
+        menu.IsOpen = true;
+    }
+
+    void ChangeRate(object sender, RoutedEventArgs e)
+    {
+        string label = (string)((MenuItem)sender).Header;
+        playbackRate = double.Parse(label.TrimEnd('×'), System.Globalization.CultureInfo.InvariantCulture);
+        Speed.Content = label;
+        ApplyRate();
+    }
+
+    void ApplyRate()
+    {
+        if (player == null) return;
+        try { player.PlaybackSession.PlaybackRate = playbackRate; }
+        catch (Exception)
+        {
+            playbackRate = 1;
+            Speed.Content = "1×";
+            Error("Playback speed is unavailable for this track.");
+        }
+    }
+
     void ToggleShuffle(object sender, RoutedEventArgs e)
     {
         shuffle = !shuffle;
@@ -335,6 +440,7 @@ public partial class MainWindow : Window
 
     void ToggleMini(object sender, RoutedEventArgs e)
     {
+        if (visualFull.Active) ExpandVisualizer(sender, e);
         bool mini = !Topmost;
         if (mini)
         {
@@ -343,12 +449,16 @@ public partial class MainWindow : Window
             WindowState = WindowState.Normal;
         }
         Topmost = mini;
-        Body.Visibility = Format.Visibility = VolumePanel.Visibility = mini ? Visibility.Collapsed : Visibility.Visible;
+        UpdateVisualState();
+        Mini.ToolTip = mini ? "Restore player (Esc)" : "Mini player (P)";
+        Body.Visibility = PlaybackOptions.Visibility = VolumePanel.Visibility = mini ? Visibility.Collapsed : Visibility.Visible;
         Wave.Height = mini ? 32 : 48;
+        SeekBar.Margin = new Thickness(0, 0, 0, mini ? 4 : 16);
+        Footer.Padding = new Thickness(mini ? 12 : 16);
         MinWidth = mini ? 350 : 680;
-        MinHeight = mini ? 208 : 525;
+        MinHeight = mini ? 216 : 525;
         Width = mini ? 410 : normalBounds.Width;
-        Height = mini ? (Status.IsVisible ? 265 : 208) : normalBounds.Height;
+        Height = mini ? (Status.IsVisible ? 265 : 216) : normalBounds.Height;
         if (!mini)
         {
             Left = normalBounds.Left;
@@ -359,8 +469,23 @@ public partial class MainWindow : Window
 
     void KeyPressed(object sender, KeyEventArgs e)
     {
+        if (Keyboard.Modifiers != ModifierKeys.None &&
+            !(Keyboard.Modifiers == ModifierKeys.Control && e.Key is Key.Left or Key.Right))
+            return;
+
+        if (e.IsRepeat && e.Key is Key.S or Key.R or Key.M or Key.Space or Key.P or Key.Tab)
+        {
+            e.Handled = true;
+            return;
+        }
+
         switch (e.Key)
         {
+            case Key.V when !e.IsRepeat && !Topmost: ToggleVisualizer(sender, e); break;
+            case Key.Tab when visualEnabled && !Topmost: NextEffect(sender, e); break;
+            case Key.F11 when !e.IsRepeat && visualEnabled && !Topmost: ExpandVisualizer(sender, e); break;
+            case Key.Escape when visualFull.Active: ExpandVisualizer(sender, e); break;
+            case Key.Escape when visualEnabled && !Topmost: ToggleVisualizer(sender, e); break;
             case Key.Space: TogglePlay(sender, e); break;
             case Key.Left:
             case Key.Right:
