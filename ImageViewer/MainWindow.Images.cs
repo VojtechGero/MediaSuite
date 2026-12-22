@@ -72,6 +72,7 @@ public partial class MainWindow
     {
         _preview = null;
         _encoded = null;
+        EndViewing();
         _memorySource = source;
         _files = [];
         _history = new EditHistory(image);
@@ -81,6 +82,7 @@ public partial class MainWindow
 
     private void OpenFile(string path)
     {
+        EndViewing();
         var image = ImageFormats.Load(path, ViewportPixels());
         string[] files;
         try
@@ -120,15 +122,19 @@ public partial class MainWindow
         if (_original == null)
             return;
 
-        ShowImage(_history.Render(_original), ImageName());
+        ShowImage(_history.Render(_original));
     }
 
-    private string ImageName()
+    private void UpdateFileLabel()
     {
-        string name = _files.Length == 0 ? _memorySource : Path.GetFileName(_files[_index]);
-        if (_files.Length > 1)
-            name = $"{_index + 1} / {_files.Length}   {name}";
-        return name;
+        if (_image == null)
+            return;
+
+        FileName.Text = _files.Length == 0 ? _memorySource : Path.GetFileName(_files[_index]);
+        string index = _files.Length > 1 ? $"{_index + 1} / {_files.Length}   ·   " : "";
+        string edited = _slides.IsEnabled ? "   ·   Slideshow  ·  F5 to stop" :
+            _history.Position > 0 ? "   ·   Edited  ·  Hold Space for original" : "";
+        Dimensions.Text = $"{index}{_image.PixelWidth} × {_image.PixelHeight} px{edited}";
     }
 
     private void PreviousImage(object sender, RoutedEventArgs e) => Navigate(-1);
@@ -174,6 +180,7 @@ public partial class MainWindow
                     if (request.Remaining == 1)
                     {
                         _pendingNavigation = null;
+                        StopSlideshow();
                         MessageBox.Show(this, "No other readable images in this folder.", "ImageViewer");
                         continue;
                     }

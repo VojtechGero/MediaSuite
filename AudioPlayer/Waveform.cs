@@ -77,10 +77,11 @@ public sealed class Waveform : FrameworkElement
                 double x = i * ActualWidth / n;
                 double h = Math.Max(1, Math.Sqrt(Math.Min(1, peak)) * ActualHeight * .47);
                 double y = ActualHeight / 2;
-                ctx.BeginFigure(new(x, y - h), true, true);
-                ctx.LineTo(new(x + 2.5, y - h), false, false);
-                ctx.LineTo(new(x + 2.5, y + h), false, false);
-                ctx.LineTo(new(x, y + h), false, false);
+                double radius = Math.Min(1.25, h);
+                ctx.BeginFigure(new(x, y - h + radius), true, true);
+                ctx.BezierTo(new(x, y - h - .25), new(x + 2.5, y - h - .25), new(x + 2.5, y - h + radius), false, true);
+                ctx.LineTo(new(x + 2.5, y + h - radius), false, false);
+                ctx.BezierTo(new(x + 2.5, y + h + .25), new(x, y + h + .25), new(x, y + h - radius), false, true);
             }
         }
         shape.Freeze();
@@ -90,6 +91,14 @@ public sealed class Waveform : FrameworkElement
     protected override void OnRender(DrawingContext dc)
     {
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
+        if (peaks.Length == 0)
+        {
+            var rail = new Rect(0, ActualHeight / 2 - 1, ActualWidth, 2);
+            dc.DrawRoundedRectangle(Neutral, null, rail, 1, 1);
+            rail.Width *= progress;
+            dc.DrawRoundedRectangle(Accent, null, rail, 1, 1);
+            return;
+        }
         if (bars == null || barSize != RenderSize)
         {
             bars = BuildBars();

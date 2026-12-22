@@ -1,7 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -53,20 +52,13 @@ public partial class MainWindow
         _history.Steps.RemoveRange(_history.Position, _history.Steps.Count - _history.Position);
         _history.Steps.Add(edit);
         _history.Position++;
-        ShowImage(result, ImageName());
-    }
-
-    private void OpenTools(object sender, RoutedEventArgs e)
-    {
-        Tools.ContextMenu!.PlacementTarget = Tools;
-        Tools.ContextMenu.Placement = PlacementMode.Top;
-        Tools.ContextMenu.IsOpen = true;
+        ShowImage(result);
     }
 
     private void TransformImage(object sender, RoutedEventArgs e)
     {
-        if (sender is MenuItem { CommandParameter: string kind })
-            ApplyEdit(new Edit(Enum.Parse<EditKind>(kind)));
+        if (sender is ICommandSource { CommandParameter: string kind } && Enum.TryParse<EditKind>(kind, out var edit))
+            ApplyEdit(new Edit(edit));
     }
 
     private void ResizeImage(object sender, RoutedEventArgs e)
@@ -100,7 +92,7 @@ public partial class MainWindow
         Navigation.Visibility = Visibility.Collapsed;
         Viewport.Cursor = Cursors.Cross;
         ColorPanel.Visibility = Visibility.Visible;
-        ColorText.Text = "Point at a pixel · Click to copy HEX · Esc to exit";
+        ColorText.Text = "Click to copy HEX  ·  Esc to exit";
         Swatch.Background = Brushes.Transparent;
     }
 
@@ -122,7 +114,7 @@ public partial class MainWindow
         int y = (int)Math.Floor((point.Y - _offset.Y) * 100 / _zoom);
         if (x < 0 || y < 0 || x >= _picker.PixelWidth || y >= _picker.PixelHeight)
             return;
-        ColorPanel.VerticalAlignment = point.Y > Viewport.ActualHeight - 108
+        ColorPanel.VerticalAlignment = point.Y > Viewport.ActualHeight - 72
             ? VerticalAlignment.Top : VerticalAlignment.Bottom;
         byte[] pixel = new byte[4];
         _picker.CopyPixels(new Int32Rect(x, y, 1, 1), pixel, 4, 0);

@@ -12,7 +12,16 @@ public partial class MainWindow
         CropMenu.Visibility = cropping ? Visibility.Collapsed : Visibility.Visible;
         ApplyMenu.Visibility = CancelMenu.Visibility = cropping ? Visibility.Visible : Visibility.Collapsed;
         InfoMenu.IsEnabled = CropMenu.IsEnabled = _image != null;
+        SlideMenu.IsEnabled = !cropping && _files.Length > 1;
+        SlideMenu.Header = _slides.IsEnabled ? "Stop slideshow" : "Start slideshow";
+        SlideMenu.Tag = _slides.IsEnabled ? "\uE71A" : "\uE768";
         RenameMenu.IsEnabled = _files.Length > 0;
+    }
+
+    private void ImageMenuClick(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource != SlideMenu)
+            EndViewing();
     }
 
     private void RenameImage(object sender, RoutedEventArgs e)
@@ -34,7 +43,7 @@ public partial class MainWindow
         _files[_index] = newPath;
         Array.Sort(_files, StringComparer.CurrentCultureIgnoreCase);
         _index = Array.IndexOf(_files, newPath);
-        FileName.Text = ImageName();
+        UpdateFileLabel();
         RefreshInfo();
     }
 

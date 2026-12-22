@@ -53,6 +53,11 @@ foreach ($app in $apps.Keys) {
     foreach ($file in "$app.exe","$app.dll","coreclr.dll","PresentationFramework.dll","hostfxr.dll") {
         if (!(Test-Path -LiteralPath "$dest/$file")) { throw "$app missing $file" }
     }
+    if ($app -eq 'VideoViewer') {
+        foreach ($file in 'Microsoft.Web.WebView2.Wpf.dll','Microsoft.Web.WebView2.Core.dll','WebView2Loader.dll','WebView2-LICENSE.txt','WebView2-NOTICE.txt') {
+            if (!(Test-Path -LiteralPath "$dest/$file")) { throw "Missing WebM playback dependency $file" }
+        }
+    }
     if ($app -eq 'ImageViewer') {
         if (!(Test-Path "$dest/libSkiaSharp.dll")) { throw 'Missing WebP support' }
         $assets = Get-Content "$root/$app/obj/project.assets.json" -Raw | ConvertFrom-Json -AsHashtable

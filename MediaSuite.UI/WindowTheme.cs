@@ -28,8 +28,8 @@ public static class WindowTheme
             var hwnd = new WindowInteropHelper(window).Handle;
             int dark = 1;
             DwmSetWindowAttribute(hwnd, Attribute.ImmersiveDarkMode, ref dark, sizeof(int));
-            SetColor(Attribute.CaptionColor, Color.FromRgb(0x1B, 0x1C, 0x1F));
-            SetColor(Attribute.BorderColor, Color.FromRgb(0x38, 0x3C, 0x45));
+            SetColor(Attribute.CaptionColor, Color.FromRgb(0x19, 0x1A, 0x1E));
+            SetColor(Attribute.BorderColor, Color.FromRgb(0x32, 0x34, 0x3A));
             SetColor(Attribute.TextColor, Color.FromRgb(0xDE, 0xE3, 0xEB));
 
             void SetColor(Attribute attribute, Color color)

@@ -14,7 +14,7 @@ namespace VideoViewer;
 public partial class MainWindow : Window
 {
     private readonly Fullscreen _fullscreen = new();
-    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(200) };
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(80) };
     private bool _playing;
     private bool _ended;
     private bool _syncing;
@@ -35,10 +35,16 @@ public partial class MainWindow : Window
         _releasePreview.Tick += (_, _) => ClosePreview();
         _pipHide.Tick += (_, _) => HidePipControls();
         _singleClick.Tick += (_, _) => PlayClick(this, new RoutedEventArgs());
+        Player.Opened += Opened;
+        Player.Ended += Ended;
+        Player.Failed += Failed;
+        Player.MetadataChanged += RefreshMedia;
+        Player.PreviewReady += ShowWebPreview;
+        Volume.Value = PlaybackVolume.Load("VideoViewer", Volume.Value);
         Player.Volume = Volume.Value;
         _timer.Tick += (_, _) => UpdatePosition(Player.Position);
         _previewTimer.Tick += (_, _) => ApplyPendingPreview();
-        Closed += (_, _) => ResetPlayer();
+        Closed += (_, _) => { PlaybackVolume.Save("VideoViewer", Volume.Value); ResetPlayer(); };
         Loaded += (_, _) =>
         {
             if (Environment.GetCommandLineArgs() is [_, string path, ..] && File.Exists(path) && MediaFormats.Videos.Supports(path))
@@ -65,12 +71,12 @@ public partial class MainWindow : Window
         Timeline.ReleaseMouseCapture();
         _timer.Stop();
         Player.Close();
-        Player.Source = null;
         _playing = _ended = false;
         Timeline.IsEnabled = PlayButton.IsEnabled = false;
         PlayButton.Content = "\uE768";
         UpdatePosition(TimeSpan.Zero);
-        Resolution.Text = "";
+        VideoSummary.Visibility = Visibility.Collapsed;
+        ErrorDetail.Visibility = Visibility.Collapsed;
         Duration.Text = "00:00";
     }
 
@@ -85,13 +91,38 @@ public partial class MainWindow : Window
             IndexFolder(path);
         UpdateVideoName(path);
         Empty.Visibility = Visibility.Collapsed;
-        Player.Source = new Uri(path);
+        Loading.Visibility = Visibility.Visible;
+        if (!_pip && !_fullscreen.Active) Footer.Visibility = Visibility.Visible;
+        Player.Open(path);
         SetPlaying(play);
     }
 
-    private void Opened(object sender, RoutedEventArgs e)
+    private async void Opened()
     {
+        var info = _mediaInfo;
         PlayButton.IsEnabled = true;
+        Loading.Visibility = Visibility.Collapsed;
+        RefreshMedia();
+        if (_restorePosition > TimeSpan.Zero)
+        {
+            // Finish MediaOpened before seeking. Some native decoders discard seeks made inside it.
+            var target = _restorePosition;
+            _restorePosition = TimeSpan.Zero;
+            await Dispatcher.Yield();
+            if (info != _mediaInfo || !PlayButton.IsEnabled) return;
+            Player.Position = target;
+            UpdatePosition(target);
+        }
+        if (info != null && !info.IsCompleted)
+        {
+            await info;
+            if (info == _mediaInfo && PlayButton.IsEnabled)
+                RefreshFrameActions();
+        }
+    }
+
+    private void RefreshMedia()
+    {
         if (Player.NaturalDuration.HasTimeSpan)
         {
             var length = Player.NaturalDuration.TimeSpan;
@@ -99,30 +130,26 @@ public partial class MainWindow : Window
             Timeline.IsEnabled = length > TimeSpan.Zero;
             Duration.Text = FormatTime(length);
         }
-        if (Player.NaturalVideoWidth > 0)
-            Resolution.Text = $"{Player.NaturalVideoWidth} × {Player.NaturalVideoHeight}";
-        if (_restorePosition > TimeSpan.Zero)
-        {
-            Player.Position = _restorePosition;
-            UpdatePosition(_restorePosition);
-            _restorePosition = TimeSpan.Zero;
-        }
+        UpdateSummary();
+        RefreshFrameActions();
         RefreshInfo();
     }
 
-    private void Failed(object sender, ExceptionRoutedEventArgs e)
+    private void Failed(string message)
     {
         ResetPlayer();
         if (_pip)
             ExitPip();
         InfoPanel.Visibility = Visibility.Collapsed;
-        FileName.Text = "VideoViewer";
+        Loading.Visibility = Footer.Visibility = Visibility.Collapsed;
+        Prompt.Text = "Couldn’t open this video";
+        ErrorDetail.Text = message;
+        ErrorDetail.Visibility = Visibility.Visible;
         Empty.Visibility = Visibility.Visible;
-        MessageBox.Show(this, "Cannot play this file. Check the file and Windows codecs.\n\n" +
-            e.ErrorException.Message, "VideoViewer", MessageBoxButton.OK, MessageBoxImage.Warning);
+        RefreshFrameActions();
     }
 
-    private void Ended(object sender, RoutedEventArgs e)
+    private void Ended()
     {
         if (Timeline.IsMouseCaptured)
             return;
@@ -144,7 +171,10 @@ public partial class MainWindow : Window
         else
             Player.Pause();
 
+        if (!play && _playing && PlayButton.IsEnabled && !Timeline.IsMouseCaptured)
+            UpdatePosition(Player.Position);
         _playing = play;
+        RefreshFrameActions();
         _timer.IsEnabled = play;
         PlayButton.Content = play ? "\uE769" : "\uE768";
     }
@@ -242,6 +272,7 @@ public partial class MainWindow : Window
         Player.IsMuted = muted;
         _muteBeforeSeek = null;
         _resumeAfterSeek = false;
+        RefreshFrameActions();
     }
 
     private void Seek(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -341,7 +372,8 @@ public partial class MainWindow : Window
         _fullscreen.Toggle(this);
         Grid.SetRow(Header, _fullscreen.Active ? 1 : 0);
         Grid.SetRow(Footer, _fullscreen.Active ? 1 : 2);
-        Header.Visibility = Footer.Visibility = _fullscreen.Active ? Visibility.Collapsed : Visibility.Visible;
+        Header.Visibility = _fullscreen.Active ? Visibility.Collapsed : Visibility.Visible;
+        Footer.Visibility = _fullscreen.Active || Player.Source == null ? Visibility.Collapsed : Visibility.Visible;
         Expand.Content = _fullscreen.Active ? "\uE73F" : "\uE740";
     }
 
@@ -358,7 +390,7 @@ public partial class MainWindow : Window
             return;
         double y = e.GetPosition(this).Y;
         Header.Visibility = y < 60 ? Visibility.Visible : Visibility.Collapsed;
-        Footer.Visibility = LayoutRoot.ActualHeight - y < Footer.Height + 8 ? Visibility.Visible : Visibility.Collapsed;
+        Footer.Visibility = Player.Source != null && LayoutRoot.ActualHeight - y < Footer.Height + 8 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void KeyPressed(object sender, KeyEventArgs e)
@@ -386,14 +418,14 @@ public partial class MainWindow : Window
             case Key.F11 when !e.IsRepeat: FullscreenClick(sender, e); break;
             case Key.OemComma: StepFrame(-1); break;
             case Key.OemPeriod: StepFrame(1); break;
-            case Key.Left when Timeline.IsEnabled: Timeline.Value = Math.Max(0, Timeline.Value - 5); break;
-            case Key.Right when Timeline.IsEnabled: Timeline.Value = Math.Min(Timeline.Maximum, Timeline.Value + 5); break;
+            case Key.Left when Timeline.IsEnabled: SkipBack(sender, e); break;
+            case Key.Right when Timeline.IsEnabled: SkipForward(sender, e); break;
             default: return;
         }
         e.Handled = true;
     }
 
-    private static string? DroppedPath(DragEventArgs e) =>
+    private string? DroppedPath(DragEventArgs e) =>
         e.AllowedEffects.HasFlag(DragDropEffects.Copy) && e.Data.GetData(DataFormats.FileDrop) is string[] paths
             ? paths.FirstOrDefault(MediaFormats.Videos.Supports) : null;
 
