@@ -8,6 +8,7 @@ public enum VisualMode { Orbit, Ribbons, Spectrum }
 
 public sealed class Visualizer : FrameworkElement
 {
+    Point[] points = [];
     readonly float[] target = new float[TrackSpectrum.Bands];
     readonly double[] bands = new double[TrackSpectrum.Bands];
     readonly double[] peaks = new double[TrackSpectrum.Bands];
@@ -66,6 +67,8 @@ public sealed class Visualizer : FrameworkElement
         // Separate parametric traces deform with low, middle and high frequency energy.
         double size = Min(w, h);
         double beat = time * .85;
+        int segments = Math.Clamp((int)(size * .32), 128, 256);
+        if (points.Length != segments) points = new Point[segments];
         for (int line = 0; line < ink.Length; line++)
         {
             double t = line / 31d;
@@ -73,9 +76,9 @@ public sealed class Visualizer : FrameworkElement
             var path = new StreamGeometry();
             using (var ctx = path.Open())
             {
-                for (int i = 0; i <= 256; i++)
+                for (int i = 0; i <= segments; i++)
                 {
-                    double u = i / 256d, angle = 2 * PI * u;
+                    double u = (double)i / segments, angle = 2 * PI * u;
                     double level = bands[(int)(Abs(2 * u - 1) * (bands.Length - 1))];
                     double x, y;
                     if (Mode == VisualMode.Orbit)
@@ -98,8 +101,9 @@ public sealed class Visualizer : FrameworkElement
                             + .045 * level * Sin(14 * angle + phase));
                     }
                     if (i == 0) ctx.BeginFigure(new Point(x, y), false, Mode == VisualMode.Orbit);
-                    else ctx.LineTo(new Point(x, y), true, false);
+                    else points[i - 1] = new Point(x, y);
                 }
+                ctx.PolyLineTo(points, true, false);
             }
             path.Freeze();
             dc.DrawGeometry(null, ink[line], path);

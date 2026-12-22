@@ -47,6 +47,12 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         WindowTheme.Apply(this);
+        PreviewMouseDown += (_, _) =>
+        {
+            if (RatePanel.IsVisible && !RatePanel.IsMouseOver && !Speed.IsMouseOver)
+                RatePanel.Visibility = Visibility.Collapsed;
+        };
+        Deactivated += (_, _) => RatePanel.Visibility = Visibility.Collapsed;
         visualTimer.Tick += (_, _) => RenderVisual();
         StateChanged += (_, _) => UpdateVisualState();
         Volume.Value = PlaybackVolume.Load("AudioPlayer", Volume.Value);
@@ -266,15 +272,19 @@ public partial class MainWindow : Window
             if (tags.Bitrate > 0) Format.Text += $"   ·   {tags.Bitrate / 1000} kbps";
             using var thumb = await file.GetThumbnailAsync(ThumbnailMode.MusicView, 512);
             if (token.IsCancellationRequested || thumb?.Type != ThumbnailType.Image) return;
-            using var stream = thumb.AsStreamForRead();
-            var image = new BitmapImage();
-            image.BeginInit();
-            image.CacheOption = BitmapCacheOption.OnLoad;
-            image.DecodePixelWidth = 512;
-            image.StreamSource = stream;
-            image.EndInit();
-            image.Freeze();
-            Cover.Image = image;
+            var artwork = await Task.Run(() =>
+            {
+                using var stream = thumb.AsStreamForRead();
+                var image = new BitmapImage();
+                image.BeginInit();
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                image.DecodePixelWidth = 512;
+                image.StreamSource = stream;
+                image.EndInit();
+                image.Freeze();
+                return image;
+            }, token);
+            if (!token.IsCancellationRequested) Cover.Image = artwork;
         }
         catch (Exception) { /* Tags and artwork are optional. */ }
     }
@@ -283,6 +293,8 @@ public partial class MainWindow : Window
     {
         try
         {
+            // Don't decode the entire song when the user is skipping through the queue.
+            await Task.Delay(250, token);
             var peaks = await Task.Run(() => Waveform.Analyze(path, token), token);
             if (!token.IsCancellationRequested) Wave.SetPeaks(peaks);
         }
@@ -295,12 +307,17 @@ public partial class MainWindow : Window
 
     void UpdateTime()
     {
+        if (WindowState == WindowState.Minimized || visualFull.Active) return;
         double length = Length;
         Wave.Progress = length > 0 ? Position / length : 0;
-        Elapsed.Text = Clock(Wave.Progress * length);
-        Duration.Text = Clock(length);
+        var elapsed = Clock(Wave.Progress * length);
+        var duration = Clock(length);
+        if (Elapsed.Text != elapsed) Elapsed.Text = elapsed;
+        if (Duration.Text != duration) Duration.Text = duration;
         bool playing = player?.PlaybackSession.PlaybackState == MediaPlaybackState.Playing;
-        Play.Content = playing ? "\uE769" : "\uE768";
+        string icon = playing ? "\uE769" : "\uE768";
+        if (Equals(Play.Content, icon)) return;
+        Play.Content = icon;
         Play.ToolTip = playing ? "Pause (Space)" : "Play (Space)";
     }
 
@@ -376,17 +393,27 @@ public partial class MainWindow : Window
 
     void ShowRateMenu(object sender, RoutedEventArgs e)
     {
-        var menu = Speed.ContextMenu!;
-        menu.PlacementTarget = Speed;
-        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Top;
-        menu.IsOpen = true;
+        if (RatePanel.IsVisible)
+        {
+            RatePanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+        RatePanel.Visibility = Visibility.Visible;
+        foreach (Button option in RateChoices.Children)
+        {
+            bool selected = Equals(option.Content, Speed.Content);
+            option.Foreground = selected ? Play.Background : Brushes.White;
+            if (selected) option.Focus();
+        }
     }
 
     void ChangeRate(object sender, RoutedEventArgs e)
     {
-        string label = (string)((MenuItem)sender).Header;
-        playbackRate = double.Parse(label.TrimEnd('×'), System.Globalization.CultureInfo.InvariantCulture);
-        Speed.Content = label;
+        var option = (Button)sender;
+        playbackRate = double.Parse((string)option.Tag, System.Globalization.CultureInfo.InvariantCulture);
+        Speed.Content = option.Content;
+        RatePanel.Visibility = Visibility.Collapsed;
+        Speed.Focus();
         ApplyRate();
     }
 
@@ -440,6 +467,7 @@ public partial class MainWindow : Window
 
     void ToggleMini(object sender, RoutedEventArgs e)
     {
+        RatePanel.Visibility = Visibility.Collapsed;
         if (visualFull.Active) ExpandVisualizer(sender, e);
         bool mini = !Topmost;
         if (mini)
@@ -469,6 +497,13 @@ public partial class MainWindow : Window
 
     void KeyPressed(object sender, KeyEventArgs e)
     {
+        if (RatePanel.IsVisible)
+        {
+            if (e.Key is Key.Tab or Key.Up or Key.Down or Key.Enter or Key.Space) return;
+            RatePanel.Visibility = Visibility.Collapsed;
+            Speed.Focus();
+            if (e.Key == Key.Escape) { e.Handled = true; return; }
+        }
         if (Keyboard.Modifiers != ModifierKeys.None &&
             !(Keyboard.Modifiers == ModifierKeys.Control && e.Key is Key.Left or Key.Right))
             return;
