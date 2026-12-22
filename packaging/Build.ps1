@@ -46,6 +46,28 @@ function Compress-Viewer([string]$source, [string]$name) {
     [IO.Compression.ZipFile]::CreateFromDirectory($source, "$out/$name.zip", [IO.Compression.CompressionLevel]::Optimal, $false)
 }
 
+function Copy-RuntimeNotices($assets, [string]$dest, [string]$app) {
+    # Use the exact runtime packs shipped by publish, even when several SDKs are installed.
+    $deps = Get-Content -LiteralPath "$dest/$app.deps.json" -Raw | ConvertFrom-Json -AsHashtable
+    $roots = @($assets.packageFolders.Keys) + (Join-Path (Split-Path (Get-Command dotnet).Source) 'packs')
+    foreach ($name in 'Microsoft.NETCore.App.Runtime.win-x64','Microsoft.WindowsDesktop.App.Runtime.win-x64') {
+        $key = $deps.libraries.Keys | Where-Object { $_ -like "runtimepack.$name/*" } | Select-Object -First 1
+        if (!$key) { throw "Missing runtime version for $name" }
+        $version = $key.Split('/')[1]
+        $pack = $roots | ForEach-Object { Join-Path $_ "$name/$version" } |
+            Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+        if (!$pack) { throw "Missing runtime pack $name $version" }
+        $prefix = $name.Split('.')[1]
+        $license = Get-ChildItem -LiteralPath $pack -File | Where-Object Name -in 'LICENSE','LICENSE.TXT' | Select-Object -First 1
+        if (!$license) { throw "Missing license for $name $version" }
+        Copy-Item -LiteralPath $license.FullName -Destination "$dest/$prefix-LICENSE.txt"
+        $notices = "$pack/THIRD-PARTY-NOTICES.TXT"
+        if ($prefix -eq 'NETCore' -or (Test-Path -LiteralPath $notices)) {
+            Copy-Item -LiteralPath $notices -Destination "$dest/$prefix-NOTICES.txt"
+        }
+    }
+}
+
 foreach ($app in $apps.Keys) {
     $dest = "$publish/$app"
     dotnet publish "$root/$app/$app.csproj" -c Release -r win-x64 --self-contained true -p:Version=$Version -p:DebugType=None -o $dest -v:q
@@ -53,6 +75,8 @@ foreach ($app in $apps.Keys) {
     foreach ($file in "$app.exe","$app.dll","coreclr.dll","PresentationFramework.dll","hostfxr.dll") {
         if (!(Test-Path -LiteralPath "$dest/$file")) { throw "$app missing $file" }
     }
+    $assets = Get-Content -LiteralPath "$root/$app/obj/project.assets.json" -Raw | ConvertFrom-Json -AsHashtable
+    Copy-RuntimeNotices $assets $dest $app
     if ($app -eq 'VideoViewer') {
         foreach ($file in 'Microsoft.Web.WebView2.Wpf.dll','Microsoft.Web.WebView2.Core.dll','WebView2Loader.dll','WebView2-LICENSE.txt','WebView2-NOTICE.txt') {
             if (!(Test-Path -LiteralPath "$dest/$file")) { throw "Missing WebM playback dependency $file" }
@@ -60,7 +84,6 @@ foreach ($app in $apps.Keys) {
     }
     if ($app -eq 'ImageViewer') {
         if (!(Test-Path "$dest/libSkiaSharp.dll")) { throw 'Missing WebP support' }
-        $assets = Get-Content "$root/$app/obj/project.assets.json" -Raw | ConvertFrom-Json -AsHashtable
         $skia = $assets.libraries['SkiaSharp.NativeAssets.Win32/' + (Select-Xml -Path "$root/$app/$app.csproj" -XPath "//PackageReference[@Include='SkiaSharp']").Node.Version].path
         $pkg = $assets.packageFolders.Keys | ForEach-Object { Join-Path $_ $skia } | Where-Object { Test-Path $_ } | Select-Object -First 1
         Copy-Item "$pkg/LICENSE.txt" "$dest/SkiaSharp-LICENSE.txt"

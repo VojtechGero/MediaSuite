@@ -39,13 +39,8 @@ internal sealed class TrackSpectrum : IDisposable
             var fft = new Complex[Size];
             var window = new float[Size];
             var result = new float[Bands];
-            var bins = new int[Size / 2];
+            var edges = BandEdges(rate);
             for (int i = 0; i < Size; i++) window[i] = (float)FastFourierTransform.HannWindow(i, Size);
-            for (int i = 1; i < bins.Length; i++)
-            {
-                double hz = i * (double)rate / Size;
-                bins[i] = Math.Clamp((int)(Bands * Math.Log(hz / 35) / Math.Log(16000d / 35)), 0, Bands - 1);
-            }
 
             // Reuse overlapping windows and seek only on a jump. Position is in PCM frames.
             long next = -1;
@@ -84,16 +79,33 @@ internal sealed class TrackSpectrum : IDisposable
                     fft[i].Y = 0;
                 }
                 FastFourierTransform.FFT(true, Bits, fft);
-                Array.Clear(result);
-                for (int i = 1; i < bins.Length; i++)
-                    result[bins[i]] += fft[i].X * fft[i].X + fft[i].Y * fft[i].Y;
-
                 for (int i = 0; i < Bands; i++)
-                    result[i] = Math.Clamp((10 * MathF.Log10(result[i] + 1e-10f) + 78 + i * .18f) / 66, 0, 1);
+                {
+                    float energy = 0;
+                    for (int bin = edges[i]; bin < edges[i + 1]; bin++)
+                        energy += fft[bin].X * fft[bin].X + fft[bin].Y * fft[bin].Y;
+                    result[i] = Math.Clamp((10 * MathF.Log10(energy + 1e-10f) + 78 + i * .18f) / 66, 0, 1);
+                }
                 lock (levels) result.CopyTo(levels, 0);
             }
         }
         catch (Exception) { unavailable = true; } // Playback may support formats the analysis reader cannot decode.
+    }
+
+    // A logarithmic split alone gives several bass bands no bins at 44.1/48 kHz.
+    // Allocate at least one real FFT bin per band, then space the rest logarithmically.
+    static int[] BandEdges(int rate)
+    {
+        var edges = new int[Bands + 1];
+        edges[0] = 1; // Skip DC.
+        int end = Math.Clamp((int)Math.Round(16000d * Size / rate), Bands + 1, Size / 2);
+        for (int i = 1; i < Bands; i++)
+        {
+            double ratio = Math.Pow((double)end / edges[i - 1], 1d / (Bands + 1 - i));
+            edges[i] = Math.Max(edges[i - 1] + 1, (int)Math.Round(edges[i - 1] * ratio));
+        }
+        edges[Bands] = end;
+        return edges;
     }
 
     public void Dispose()

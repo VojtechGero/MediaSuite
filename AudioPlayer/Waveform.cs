@@ -10,8 +10,24 @@ public sealed class Waveform : FrameworkElement
     Brush Accent => (Brush)FindResource("MediaAccent");
     static readonly Brush Neutral = new SolidColorBrush(Color.FromRgb(95, 98, 106));
     float[] peaks = [];
-    StreamGeometry? bars;
+    readonly DrawingVisual unplayed = new();
+    readonly DrawingVisual played = new();
+    readonly DrawingVisual marker = new();
+    readonly ContainerVisual clipped = new();
+    readonly VisualCollection layers;
+    readonly RectangleGeometry clip = new();
+    bool dirty = true;
     Size barSize;
+
+    public Waveform()
+    {
+        layers = new VisualCollection(this) { unplayed, clipped, marker };
+        clipped.Children.Add(played);
+        clipped.Clip = clip;
+    }
+
+    protected override int VisualChildrenCount => layers.Count;
+    protected override Visual GetVisualChild(int index) => layers[index];
     double progress;
 
     public event Action<double>? Seek;
@@ -21,15 +37,17 @@ public sealed class Waveform : FrameworkElement
         set
         {
             if (IsMouseCaptured || progress == value) return;
-            progress = Math.Clamp(value, 0, 1);
-            InvalidateVisual();
+            double next = Math.Clamp(value, 0, 1);
+            bool moved = Math.Round(next * ActualWidth * 2) != Math.Round(progress * ActualWidth * 2);
+            progress = next;
+            if (moved) InvalidateVisual();
         }
     }
 
     public void SetPeaks(float[] data)
     {
         peaks = data;
-        bars = null;
+        dirty = true;
         InvalidateVisual();
     }
 
@@ -91,25 +109,28 @@ public sealed class Waveform : FrameworkElement
     protected override void OnRender(DrawingContext dc)
     {
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
-        if (peaks.Length == 0)
+        if (dirty || barSize != RenderSize)
         {
-            var rail = new Rect(0, ActualHeight / 2 - 1, ActualWidth, 2);
-            dc.DrawRoundedRectangle(Neutral, null, rail, 1, 1);
-            rail.Width *= progress;
-            dc.DrawRoundedRectangle(Accent, null, rail, 1, 1);
-            return;
-        }
-        if (bars == null || barSize != RenderSize)
-        {
-            bars = BuildBars();
+            dirty = false;
             barSize = RenderSize;
+            var bars = peaks.Length > 0 ? BuildBars() : null;
+            PaintLayer(unplayed, Neutral, bars);
+            PaintLayer(played, Accent, bars);
         }
-        dc.DrawGeometry(Neutral, null, bars);
+
+        // Clip a cached layer instead of tessellating hundreds of curves on every tick.
         double x = progress * ActualWidth;
-        dc.PushClip(new RectangleGeometry(new Rect(0, 0, x, ActualHeight)));
-        dc.DrawGeometry(Accent, null, bars);
-        dc.Pop();
-        dc.DrawRoundedRectangle(Accent, null, new Rect(x - 2, 0, 4, ActualHeight), 2, 2);
+        clip.Rect = new Rect(0, 0, x, ActualHeight);
+        using var indicator = marker.RenderOpen();
+        indicator.DrawRoundedRectangle(Accent, null, new Rect(x - 2, 0, 4, ActualHeight), 2, 2);
+    }
+
+    void PaintLayer(DrawingVisual layer, Brush color, Geometry? bars)
+    {
+        layer.CacheMode = new BitmapCache(VisualTreeHelper.GetDpi(this).DpiScaleX);
+        using var dc = layer.RenderOpen();
+        if (bars != null) dc.DrawGeometry(color, null, bars);
+        else dc.DrawRoundedRectangle(color, null, new Rect(0, ActualHeight / 2 - 1, ActualWidth, 2), 1, 1);
     }
 
     void PreviewPosition(MouseEventArgs e)

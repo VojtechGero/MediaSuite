@@ -11,7 +11,7 @@
 
 **Just need one app?** Download [ImageViewer](https://github.com/VojtechGero/MediaSuite/releases/latest/download/ImageViewer.zip), [VideoViewer](https://github.com/VojtechGero/MediaSuite/releases/latest/download/VideoViewer.zip) or [AudioPlayer](https://github.com/VojtechGero/MediaSuite/releases/latest/download/AudioPlayer.zip) separately. Each works on its own and can be your default for its file types.
 
-This guide covers **MediaSuite 1.2.0**. The download links always point to the latest published release.
+This guide covers **MediaSuite 1.2.1**. The download links always point to the latest published release.
 
 ## Get started
 

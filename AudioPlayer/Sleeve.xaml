@@ -4,6 +4,7 @@
              Focusable="False">
     <Viewbox Stretch="Uniform">
         <Grid Width="424" Height="304">
+            <Grid.CacheMode><BitmapCache RenderAtScale="1.5"/></Grid.CacheMode>
             <!-- The jacket masks the left half of the record. -->
             <Grid Width="288" Height="288" HorizontalAlignment="Right" Margin="0,0,4,0">
                 <Ellipse Fill="#0A0B0D" Stroke="#43464A" StrokeThickness="1.5"/>

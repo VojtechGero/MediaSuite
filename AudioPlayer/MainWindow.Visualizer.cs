@@ -37,6 +37,7 @@ public partial class MainWindow
 
     void ExpandVisualizer(object sender, RoutedEventArgs e)
     {
+        RatePanel.Visibility = Visibility.Collapsed;
         changingScreen = true;
         try { visualFull.Toggle(this); }
         finally { changingScreen = false; }
@@ -49,6 +50,8 @@ public partial class MainWindow
         if (changingScreen) return;
         if (!visualEnabled && visualFull.Active) ExpandVisualizer(this, new RoutedEventArgs());
         bool active = visualEnabled && !Topmost && player != null;
+        // WPF can redraw covered vectors when the foreground changes.
+        Body.Visibility = Topmost ? Visibility.Collapsed : active ? Visibility.Hidden : Visibility.Visible;
         LightShow.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
         VisualButton.Foreground = (Brush)FindResource(active ? "MediaAccent" : "Secondary");
         if (!active || WindowState == WindowState.Minimized)

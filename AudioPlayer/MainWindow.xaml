@@ -88,7 +88,7 @@
             </Button>
             <Button DockPanel.Dock="Right" Command="ApplicationCommands.Open" Style="{StaticResource OpenFile}" Margin="0,0,8,0"/>
             <Button x:Name="VisualButton" DockPanel.Dock="Right" Click="ToggleVisualizer" Padding="12,0" Margin="0,0,4,0"
-                    Visibility="{Binding Visibility, ElementName=Body}" ToolTip="Toggle visualizer (V)" IsEnabled="False">
+                    Visibility="{Binding Visibility, ElementName=PlaybackOptions}" ToolTip="Toggle visualizer (V)" IsEnabled="False">
                 <StackPanel Orientation="Horizontal">
                     <Path Data="M0,8 V12 M4,4 V16 M8,0 V20 M12,6 V14 M16,3 V17" StrokeThickness="1.5" Stroke="{Binding Foreground, ElementName=VisualButton}"/>
                     <TextBlock Text="Visualizer" Margin="8,0,0,0" VerticalAlignment="Center"/>
@@ -191,21 +191,7 @@
                     <StackPanel x:Name="PlaybackOptions" Orientation="Horizontal" HorizontalAlignment="Left">
                         <Button x:Name="Speed" Content="1×" Click="ShowRateMenu" Padding="8,0" MinWidth="52"
                                 AutomationProperties.Name="Playback speed" ToolTip="Playback speed"
-                                Background="{StaticResource Raised}">
-                            <Button.ContextMenu>
-                                <ContextMenu MinWidth="112">
-                                    <ContextMenu.Resources>
-                                        <ResourceDictionary Source="/MediaSuite.UI;component/MediaMenu.xaml"/>
-                                    </ContextMenu.Resources>
-                                    <MenuItem Header="0.5×" Click="ChangeRate"/>
-                                    <MenuItem Header="0.75×" Click="ChangeRate"/>
-                                    <MenuItem Header="1×" Click="ChangeRate"/>
-                                    <MenuItem Header="1.25×" Click="ChangeRate"/>
-                                    <MenuItem Header="1.5×" Click="ChangeRate"/>
-                                    <MenuItem Header="2×" Click="ChangeRate"/>
-                                </ContextMenu>
-                            </Button.ContextMenu>
-                        </Button>
+                                Background="{StaticResource Raised}" MouseRightButtonUp="ShowRateMenu"/>
                         <TextBlock x:Name="IndexLabel" Style="{StaticResource Caption}" Margin="12,0,0,0"
                                    Typography.NumeralAlignment="Tabular"/>
                     </StackPanel>
@@ -231,6 +217,19 @@
                     </StackPanel>
                 </Grid>
             </DockPanel>
+        </Border>
+        <!-- Keep the speed choices in this window, above the transport controls. -->
+        <Border x:Name="RatePanel" Grid.RowSpan="3" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                Margin="16,0,0,68" Visibility="Collapsed" Background="#202125" BorderBrush="#32FFFFFF"
+                BorderThickness="1" CornerRadius="10" Padding="4" Width="112">
+            <StackPanel x:Name="RateChoices" KeyboardNavigation.DirectionalNavigation="Cycle" KeyboardNavigation.TabNavigation="Cycle">
+                <Button Content="0.5×" Tag="0.5" Click="ChangeRate" Height="32"/>
+                <Button Content="0.75×" Tag="0.75" Click="ChangeRate" Height="32"/>
+                <Button Content="1×" Tag="1" Click="ChangeRate" Height="32"/>
+                <Button Content="1.25×" Tag="1.25" Click="ChangeRate" Height="32"/>
+                <Button Content="1.5×" Tag="1.5" Click="ChangeRate" Height="32"/>
+                <Button Content="2×" Tag="2" Click="ChangeRate" Height="32"/>
+            </StackPanel>
         </Border>
         <Border x:Name="DropHint" Grid.RowSpan="3" Background="#EB151619" BorderBrush="{DynamicResource MediaAccent}" BorderThickness="2"
                 Visibility="Collapsed" IsHitTestVisible="False">
