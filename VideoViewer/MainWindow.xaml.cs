@@ -71,7 +71,7 @@ public partial class MainWindow : Window
         PlayButton.Content = "\uE768";
         UpdatePosition(TimeSpan.Zero);
         Resolution.Text = "";
-        Duration.Text = "  /  00:00";
+        Duration.Text = "00:00";
     }
 
     private void OpenVideo(string path) => LoadVideo(path, TimeSpan.Zero, true);
@@ -97,7 +97,7 @@ public partial class MainWindow : Window
             var length = Player.NaturalDuration.TimeSpan;
             Timeline.Maximum = length.TotalSeconds;
             Timeline.IsEnabled = length > TimeSpan.Zero;
-            Duration.Text = "  /  " + FormatTime(length);
+            Duration.Text = FormatTime(length);
         }
         if (Player.NaturalVideoWidth > 0)
             Resolution.Text = $"{Player.NaturalVideoWidth} × {Player.NaturalVideoHeight}";
@@ -358,7 +358,7 @@ public partial class MainWindow : Window
             return;
         double y = e.GetPosition(this).Y;
         Header.Visibility = y < 60 ? Visibility.Visible : Visibility.Collapsed;
-        Footer.Visibility = ActualHeight - y < 94 ? Visibility.Visible : Visibility.Collapsed;
+        Footer.Visibility = LayoutRoot.ActualHeight - y < Footer.Height + 8 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void KeyPressed(object sender, KeyEventArgs e)

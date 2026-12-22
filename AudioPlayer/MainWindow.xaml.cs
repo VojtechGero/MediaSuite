@@ -20,6 +20,7 @@ public partial class MainWindow : Window
 {
     sealed record Track(int Number, string Path)
     {
+        public string Extension => System.IO.Path.GetExtension(Path).TrimStart('.').ToUpperInvariant();
         public string Name => System.IO.Path.GetFileNameWithoutExtension(Path);
     }
 
@@ -40,7 +41,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        SourceInitialized += (_, _) => WindowTheme.Apply(this);
+        WindowTheme.Apply(this);
         Loaded += (_, _) => OpenFiles(Environment.GetCommandLineArgs().Skip(1).ToArray());
         Closed += (_, _) => { request++; ReleaseTrack(); };
         Wave.Seek += fraction => SeekTo(fraction * Length);
@@ -145,10 +146,10 @@ public partial class MainWindow : Window
         Header.Text = TrackName.Text = track.Name;
         Title = track.Name + " — AudioPlayer";
         Artist.Text = Album.Text = "";
-        Format.Text = Path.GetExtension(track.Path).TrimStart('.').ToUpperInvariant();
+        Format.Text = track.Extension;
         Wave.SetPeaks([]);
         Wave.Progress = 0;
-        Elapsed.Text = Duration.Text = "0:00";
+        Elapsed.Text = Duration.Text = "00:00";
         try
         {
             loading = new();
@@ -236,7 +237,7 @@ public partial class MainWindow : Window
 
     double Length => player?.PlaybackSession.NaturalDuration.TotalSeconds ?? 0;
     double Position => player?.PlaybackSession.Position.TotalSeconds ?? 0;
-    static string Clock(double seconds) => TimeSpan.FromSeconds(seconds).ToString(seconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss");
+    static string Clock(double seconds) => TimeSpan.FromSeconds(seconds).ToString(seconds >= 3600 ? @"h\:mm\:ss" : @"mm\:ss");
 
     void UpdateTime()
     {
@@ -343,11 +344,11 @@ public partial class MainWindow : Window
         }
         Topmost = mini;
         Body.Visibility = Format.Visibility = VolumePanel.Visibility = mini ? Visibility.Collapsed : Visibility.Visible;
-        Wave.Height = mini ? 32 : 62;
+        Wave.Height = mini ? 32 : 48;
         MinWidth = mini ? 350 : 680;
-        MinHeight = mini ? 218 : 525;
+        MinHeight = mini ? 208 : 525;
         Width = mini ? 410 : normalBounds.Width;
-        Height = mini ? (Status.IsVisible ? 265 : 218) : normalBounds.Height;
+        Height = mini ? (Status.IsVisible ? 265 : 208) : normalBounds.Height;
         if (!mini)
         {
             Left = normalBounds.Left;

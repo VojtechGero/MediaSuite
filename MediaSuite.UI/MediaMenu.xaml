@@ -4,7 +4,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ContextMenu">
-                    <Border Background="#262930" BorderBrush="#454953" BorderThickness="1" CornerRadius="9" Padding="5">
+                    <Border Background="#202125" BorderBrush="#19FFFFFF" BorderThickness="1" CornerRadius="12" Padding="4">
                         <ItemsPresenter/>
                     </Border>
                 </ControlTemplate>
@@ -15,7 +15,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Separator">
-                    <Border Height="1" Background="#454953" Margin="8,4"/>
+                    <Border Height="1" Background="#19FFFFFF" Margin="8,4"/>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -26,16 +26,22 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="MenuItem">
-                    <Border x:Name="Row" Background="Transparent" Padding="10,7" CornerRadius="5">
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Text="{TemplateBinding InputGestureText}" Foreground="#B6BBC5" Margin="24,0,0,0"/>
-                            <TextBlock FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource MediaAccent}" Width="26" VerticalAlignment="Center" Text="{TemplateBinding Tag}"/>
-                            <ContentPresenter ContentSource="Header"/>
+                    <Border x:Name="Row" Background="Transparent" Padding="12,0" Height="32" CornerRadius="8">
+                        <DockPanel VerticalAlignment="Center">
+                            <Border x:Name="Shortcut" DockPanel.Dock="Right" Margin="20,0,0,0" Padding="6,2"
+                                    Background="#0FFFFFFF" CornerRadius="4">
+                                <TextBlock Text="{TemplateBinding InputGestureText}" FontSize="11" Foreground="#C5C8CF"/>
+                            </Border>
+                            <TextBlock FontFamily="Segoe MDL2 Assets" Foreground="#B7BAC2" FontSize="16" Width="28" VerticalAlignment="Center" Text="{TemplateBinding Tag}"/>
+                            <ContentPresenter VerticalAlignment="Center" ContentSource="Header"/>
                         </DockPanel>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="InputGestureText" Value="">
+                            <Setter TargetName="Shortcut" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
                         <Trigger Property="IsHighlighted" Value="True">
-                            <Setter TargetName="Row" Property="Background" Value="#414956"/>
+                            <Setter TargetName="Row" Property="Background" Value="#34363B"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Row" Property="Opacity" Value="0.4"/>

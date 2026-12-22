@@ -59,7 +59,7 @@ public partial class MainWindow
     private void OpenTools(object sender, RoutedEventArgs e)
     {
         Tools.ContextMenu!.PlacementTarget = Tools;
-        Tools.ContextMenu.Placement = PlacementMode.Bottom;
+        Tools.ContextMenu.Placement = PlacementMode.Top;
         Tools.ContextMenu.IsOpen = true;
     }
 

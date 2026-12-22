@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="VideoViewer" Width="960" Height="610" MinWidth="580" MinHeight="320"
-        Background="#141518" Foreground="#F3F4F7" Icon="Assets/VideoViewer.ico"
+        Background="#121315" Foreground="#F3F4F7" Icon="Assets/VideoViewer.ico"
         AllowDrop="True" PreviewDragOver="DragVideo" PreviewDragEnter="DragVideo"
         PreviewDragLeave="LeaveVideo" PreviewDrop="DropVideo" PreviewKeyDown="KeyPressed"
         PreviewMouseMove="RevealControls">
@@ -29,19 +29,22 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <DockPanel Grid.Row="1">
-            <Border x:Name="InfoPanel" DockPanel.Dock="Right" Width="245" Background="#1E2127"
+            <Border x:Name="InfoPanel" DockPanel.Dock="Right" Width="245" Background="{StaticResource Chrome}"
                     Visibility="Collapsed" Padding="16,12">
                 <DockPanel>
-                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                         <Button DockPanel.Dock="Right" Content="×" Click="ToggleInfo" FontSize="18" ToolTip="Close"/>
                         <TextBlock Text="Video information" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="16"/>
                     </DockPanel>
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ScrollViewer.Resources>
+                            <Style TargetType="ScrollBar" BasedOn="{StaticResource SlimScroll}"/>
+                        </ScrollViewer.Resources>
                         <ItemsControl x:Name="Details">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <StackPanel Margin="0,0,8,14">
-                                        <TextBlock Text="{Binding Key}" Foreground="#D3BCFF" Margin="0,0,0,3"/>
+                                    <StackPanel Margin="0,0,8,16">
+                                        <TextBlock Text="{Binding Key}" Foreground="{StaticResource Secondary}" Margin="0,0,0,4"/>
                                         <TextBlock Text="{Binding Value}" Foreground="#F3F4F7" TextWrapping="Wrap" FontSize="13"/>
                                     </StackPanel>
                                 </DataTemplate>
@@ -78,9 +81,9 @@
                 <Button x:Name="Empty" Command="ApplicationCommands.Open" HorizontalAlignment="Center"
                         VerticalAlignment="Center" Height="Auto" Padding="32,20">
                     <StackPanel>
-                        <Image Width="82" Height="82" Source="{StaticResource VideoViewerMark}"/>
-                        <TextBlock Text="Open or drop a video" FontSize="19" Margin="0,14,0,5"/>
-                        <TextBlock Text="Open (Ctrl+O)" Foreground="#ADB3BF" HorizontalAlignment="Center"/>
+                        <Image Width="80" Height="80" Source="{StaticResource VideoViewerMark}"/>
+                        <TextBlock Text="Open or drop a video" FontSize="20" Margin="0,16,0,4"/>
+                        <TextBlock Text="Open (Ctrl+O)" Foreground="{StaticResource Secondary}" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Button>
                 <Button x:Name="PreviousArrow" Style="{StaticResource EdgeArrow}" Visibility="Collapsed"
@@ -90,21 +93,17 @@
                         HorizontalAlignment="Right" Margin="12,0" Click="NextVideo" Content="&#xE76C;"
                         ToolTip="Next video (Ctrl+→)" AutomationProperties.Name="Next video"/>
                 <Border x:Name="PlayOverlay" Opacity="0" IsHitTestVisible="False"
-                        Width="82" Height="82" CornerRadius="41" Background="#DC171622"
+                        Width="80" Height="80" CornerRadius="40" Background="#DC171622"
                         HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <TextBlock x:Name="PlaySymbol" FontFamily="Segoe MDL2 Assets" FontSize="34" Foreground="#E4D6FF"
+                    <TextBlock x:Name="PlaySymbol" FontFamily="Segoe MDL2 Assets" FontSize="32" Foreground="#E4D6FF"
                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
             </Grid>
         </DockPanel>
-        <DockPanel x:Name="Header" Background="#1E2127" Height="54" VerticalAlignment="Top">
-            <Button Command="ApplicationCommands.Open" Style="{StaticResource Tool}" Margin="14,0,12,0"
-                    Background="#37324A" Foreground="#D9C6FF" AutomationProperties.Name="Open" ToolTip="Open (Ctrl+O)">
-                <Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                      StrokeThickness="1.5" StrokeLineJoin="Round" Data="M1,15 V2 H7 L10,5 H17 V8 M1,15 L4,8 H20 L17,15 Z"/>
-            </Button>
+        <DockPanel x:Name="Header" Background="{StaticResource Chrome}" Height="56" VerticalAlignment="Top">
+            <Button Command="ApplicationCommands.Open" Style="{StaticResource OpenFile}" Margin="16,0,12,0"/>
             <Button DockPanel.Dock="Right" Click="ToggleInfo" Style="{StaticResource Tool}" Content="&#xE946;"
-                    Margin="0,0,12,0" ToolTip="Video information (I)" AutomationProperties.Name="Video information"
+                    Margin="0,0,16,0" ToolTip="Video information (I)" AutomationProperties.Name="Video information"
                     IsEnabled="{Binding IsEnabled, ElementName=PlayButton}"/>
             <Button DockPanel.Dock="Right" Click="RenameVideo" Style="{StaticResource Tool}" Content="&#xE8AC;"
                     ToolTip="Rename file (F2)" AutomationProperties.Name="Rename file"
@@ -113,7 +112,7 @@
                     AutomationProperties.Name="Picture in picture" Click="TogglePip" IsEnabled="{Binding IsEnabled, ElementName=PlayButton}">
                 <Grid Width="20" Height="16">
                     <Rectangle Stroke="#DEE3EB" StrokeThickness="1.5" RadiusX="2" RadiusY="2"/>
-                    <Rectangle Fill="#D3BCFF" Width="9" Height="6" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="3"/>
+                    <Rectangle Fill="{DynamicResource MediaAccent}" Width="9" Height="6" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="3"/>
                 </Grid>
             </Button>
             <ToggleButton x:Name="SpeedButton" DockPanel.Dock="Right" Width="36" Padding="0"
@@ -124,11 +123,11 @@
             <Popup x:Name="SpeedPopup" PlacementTarget="{Binding ElementName=SpeedButton}" Placement="Bottom"
                    IsOpen="{Binding IsChecked, ElementName=SpeedButton, Mode=TwoWay}" StaysOpen="False"
                    AllowsTransparency="True" VerticalOffset="8">
-                <Border Background="#282630" BorderBrush="#524962" BorderThickness="1" CornerRadius="10" Padding="14">
+                <Border Background="{StaticResource Raised}" BorderBrush="{StaticResource Hairline}" BorderThickness="1" CornerRadius="10" Padding="16">
                     <StackPanel Width="244">
                         <DockPanel>
-                            <Button DockPanel.Dock="Right" Content="Reset" Click="ResetSpeed" Foreground="#D3BCFF"/>
-                            <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0" Foreground="#D3BCFF" FontWeight="SemiBold"
+                            <Button DockPanel.Dock="Right" Content="Reset" Click="ResetSpeed" Foreground="{DynamicResource MediaAccent}"/>
+                            <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0" Foreground="{DynamicResource MediaAccent}" FontWeight="SemiBold"
                                        Text="{Binding Value, ElementName=Speed, StringFormat={}{0:0}%}"/>
                             <TextBlock Text="Playback speed" VerticalAlignment="Center" Foreground="White" FontWeight="SemiBold"/>
                         </DockPanel>
@@ -137,50 +136,46 @@
                                 PreviewMouseLeftButtonDown="StartSliderDrag" PreviewMouseMove="MoveSliderDrag"
                                 PreviewMouseLeftButtonUp="StopSliderDrag" AutomationProperties.Name="Speed in percent"/>
                         <DockPanel>
-                            <TextBlock Text="50%" Foreground="#BDB6CA"/>
-                            <TextBlock Text="200%" HorizontalAlignment="Right" Foreground="#BDB6CA"/>
+                            <TextBlock Text="50%" Foreground="{StaticResource Secondary}"/>
+                            <TextBlock Text="200%" HorizontalAlignment="Right" Foreground="{StaticResource Secondary}"/>
                         </DockPanel>
                     </StackPanel>
                 </Border>
             </Popup>
-            <TextBlock x:Name="Resolution" DockPanel.Dock="Right" Foreground="#ADB7C6" VerticalAlignment="Center" Margin="14,0"/>
+            <TextBlock x:Name="Resolution" DockPanel.Dock="Right" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="16,0"/>
             <TextBlock x:Name="FileName" Text="VideoViewer" TextTrimming="CharacterEllipsis"
                        VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold"/>
         </DockPanel>
-        <Border Grid.Row="2" x:Name="Footer" Background="#1B1E24" Padding="14,6,14,12" VerticalAlignment="Bottom">
-            <StackPanel>
-                <Slider MouseMove="HoverTimeline" MouseLeave="LeaveTimeline" x:Name="Timeline" Template="{StaticResource MediaTrack}" PreviewMouseLeftButtonDown="StartSliderDrag"
-                        PreviewMouseMove="MoveSliderDrag" PreviewMouseLeftButtonUp="StopSliderDrag"
-                        LostMouseCapture="FinishSeek" IsEnabled="False" Maximum="1" ValueChanged="Seek" AutomationProperties.Name="Position"/>
-                <DockPanel>
-                    <Button x:Name="PlayButton" Style="{StaticResource Tool}" Background="#D3BCFF" Foreground="#25173A"
-                            Click="PlayClick" IsEnabled="False" Content="&#xE768;" ToolTip="Play / pause (Space)" AutomationProperties.Name="Play or pause"/>
-                    <Button DockPanel.Dock="Right" Style="{StaticResource Tool}" Click="FullscreenClick"
-                            x:Name="Expand" Content="&#xE740;" ToolTip="Fullscreen (F11)" AutomationProperties.Name="Fullscreen"/>
-                    <Border Style="{StaticResource Divider}" DockPanel.Dock="Right"/>
-                    <Slider x:Name="Volume" PreviewMouseWheel="VolumeWheel" DockPanel.Dock="Right" Width="100" Maximum="1" Value="0.6"
-                            PreviewMouseLeftButtonDown="StartSliderDrag"
-                        PreviewMouseMove="MoveSliderDrag" PreviewMouseLeftButtonUp="StopSliderDrag" Template="{StaticResource MediaTrack}" VerticalAlignment="Center"
-                            ValueChanged="VolumeChanged" AutomationProperties.Name="Volume"/>
-                    <Button x:Name="Speaker" PreviewMouseWheel="VolumeWheel" DockPanel.Dock="Right" Style="{StaticResource Tool}" Click="MuteClick"
-                            Content="&#xE767;" ToolTip="Mute (M)" AutomationProperties.Name="Mute"/>
+        <Border Grid.Row="2" x:Name="Footer" Background="{StaticResource Chrome}" Padding="16,0" Height="64" BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0" VerticalAlignment="Bottom">
+            <DockPanel>
+                <Button x:Name="PlayButton" Style="{StaticResource Tool}" Width="40" Height="40" Background="{DynamicResource MediaAccent}" Foreground="#25173A"
+                        Click="PlayClick" IsEnabled="False" Content="&#xE768;" ToolTip="Play / pause (Space)" AutomationProperties.Name="Play or pause"/>
+                <Button DockPanel.Dock="Right" Style="{StaticResource Tool}" Click="FullscreenClick"
+                        x:Name="Expand" Content="&#xE740;" ToolTip="Fullscreen (F11)" AutomationProperties.Name="Fullscreen"/>
+                <Border Style="{StaticResource Divider}" DockPanel.Dock="Right"/>
+                <Slider x:Name="Volume" PreviewMouseWheel="VolumeWheel" DockPanel.Dock="Right" Width="100" Maximum="1" Value="0.6"
+                        PreviewMouseLeftButtonDown="StartSliderDrag"
+                    PreviewMouseMove="MoveSliderDrag" PreviewMouseLeftButtonUp="StopSliderDrag" Template="{StaticResource MediaTrack}" VerticalAlignment="Center"
+                        ValueChanged="VolumeChanged" AutomationProperties.Name="Volume"/>
+                <Button x:Name="Speaker" PreviewMouseWheel="VolumeWheel" DockPanel.Dock="Right" Style="{StaticResource Tool}" Click="MuteClick"
+                        Content="&#xE767;" ToolTip="Mute (M)" AutomationProperties.Name="Mute"/>
 
-                    <StackPanel Orientation="Horizontal" Margin="14,0" VerticalAlignment="Center">
-                        <TextBlock x:Name="Elapsed" Text="00:00" FontSize="13"/>
-                        <TextBlock x:Name="Duration" Text="  /  00:00" FontSize="13" Foreground="#AAB4C5"/>
-                    </StackPanel>
-                </DockPanel>
-            </StackPanel>
+                <TextBlock x:Name="Elapsed" Text="00:00" Style="{StaticResource Clock}" Margin="16,0,8,0" Foreground="#F3F4F7"/>
+                <TextBlock x:Name="Duration" DockPanel.Dock="Right" Text="00:00" Style="{StaticResource Clock}" Margin="8,0,12,0"/>
+                <Slider MouseMove="HoverTimeline" MouseLeave="LeaveTimeline" x:Name="Timeline" VerticalAlignment="Center" Template="{StaticResource MediaTrack}" PreviewMouseLeftButtonDown="StartSliderDrag"
+                    PreviewMouseMove="MoveSliderDrag" PreviewMouseLeftButtonUp="StopSliderDrag"
+                    LostMouseCapture="FinishSeek" IsEnabled="False" Maximum="1" ValueChanged="Seek" AutomationProperties.Name="Position"/>
+            </DockPanel>
         </Border>
         <StackPanel x:Name="PipControls" Grid.Row="1" Visibility="Collapsed" Orientation="Horizontal"
                     HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,10">
-            <Button Style="{StaticResource Tool}" Click="PlayClick" Background="#DD282630"
+            <Button Style="{StaticResource Tool}" Click="PlayClick" Background="#E81B1C1F"
                     Content="{Binding Content, ElementName=PlayButton}" ToolTip="Play / pause (Space)"/>
-            <Button Background="#DD282630" Margin="6,0,0,0" Click="TogglePip" Content="Restore" ToolTip="Restore (P)"/>
+            <Button Background="#E81B1C1F" Margin="6,0,0,0" Click="TogglePip" Content="Restore" ToolTip="Restore (P)"/>
         </StackPanel>
         <Canvas Grid.RowSpan="3" IsHitTestVisible="False" ClipToBounds="True">
             <Border x:Name="PreviewCard" Visibility="Collapsed" Background="#FA1E2127"
-                    Padding="4" BorderThickness="1" BorderBrush="#706681" CornerRadius="7">
+                    Padding="4" BorderThickness="1" BorderBrush="#46494F" CornerRadius="8">
                 <StackPanel>
                     <Grid x:Name="PreviewSurface" Width="192" Height="108" Background="Black">
                         <MediaElement x:Name="PreviewPlayer" LoadedBehavior="Manual" UnloadedBehavior="Close"
@@ -193,16 +188,16 @@
         </Canvas>
         <Border x:Name="VolumeOverlay" Grid.Row="1" Opacity="0" IsHitTestVisible="False"
                 HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,72,0,0"
-                Background="#E0181921" BorderBrush="#404F5264" BorderThickness="1" CornerRadius="12" Padding="16,10">
+                Background="#E0181921" BorderBrush="#404F5264" BorderThickness="1" CornerRadius="12" Padding="16,12">
             <StackPanel Orientation="Horizontal">
                 <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="20" VerticalAlignment="Center"
-                           Foreground="#D3BCFF" Text="{Binding Content, ElementName=Speaker}"/>
+                           Foreground="{DynamicResource MediaAccent}" Text="{Binding Content, ElementName=Speaker}"/>
                 <TextBlock x:Name="VolumePercent" FontSize="20" FontWeight="SemiBold" Foreground="White"
                            Width="58" TextAlignment="Right" Margin="6,0,0,0"/>
             </StackPanel>
         </Border>
         <Border Grid.RowSpan="3" x:Name="DropHint" Visibility="Collapsed" IsHitTestVisible="False"
-                Background="#D0221934" BorderBrush="#D3BCFF" BorderThickness="2">
+                Background="#E6151619" BorderBrush="{DynamicResource MediaAccent}" BorderThickness="2">
             <TextBlock Text="Drop to play" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="22"/>
         </Border>
     </Grid>
